@@ -3847,7 +3847,7 @@
         <h1 class="hero-title">
           拍一张学生作业，<br />还原真人老师<span class="redpen-mark">红笔精批<svg viewBox="0 0 160 12" fill="none" aria-hidden="true"><path d="M2 8.5C42 4.5 118 3.2 158 6.8" stroke="#C83226" stroke-width="2.4" stroke-linecap="round"/></svg></span>
         </h1>
-        <p class="hero-sub">支持英语试卷、作文、数学及物理手写作业，智能识别并还原红笔精批</p>
+        <p class="hero-sub">支持英语试卷、作文与数理手写作业，智能识别并还原红笔精批</p>
 
         <div class="upload-wrap">
           <div class="pref-group" aria-label="科目与学段选择">
@@ -3894,7 +3894,7 @@
               </svg>
             </div>
             <div class="dropzone-title">拍照、选图，或把作业图拖到这里</div>
-            <div class="dropzone-hint">拍正整页、光线均匀，支持一次选择 1–9 张原图</div>
+            <div class="dropzone-hint" id="dropzone-sub">免登录免费试批 1 份，注册后再送 2 次（同设备共 3 次）</div>
             <div class="dropzone-actions" onclick="event.stopPropagation()">
               <button class="btn-primary" onclick="triggerFilePick()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -4431,6 +4431,17 @@ let RECENT_LEDGER = [];
 let CURRENT_CAPTCHA_ID = '';
 let EMAIL_VERIFICATION_ENABLED = false;
 let DEFAULT_FREE_QUOTA = 3;
+let GUEST_TRIAL = {
+  guest_trial_total: 1,
+  guest_trial_used: 0,
+  guest_trial_remaining: 1,
+  device_free_cap: 3,
+  device_free_used: 0,
+  device_free_remaining: 3,
+  device_claimed: false,
+  register_bonus_preview: 3,
+  guest_ip_limited: false,
+};
 let regOtpCooldownTimer = null;
 let resetOtpCooldownTimer = null;
 
@@ -4677,7 +4688,10 @@ function escHtml(s) {
 }
 
 function authHeaders(extra) {
-  const base = SESSION_TOKEN ? { 'Authorization': `Bearer ${SESSION_TOKEN}` } : {};
+  const base = {};
+  if (SESSION_TOKEN) base['Authorization'] = `Bearer ${SESSION_TOKEN}`;
+  const devId = getOrCreateClientDeviceId();
+  if (devId) base['X-Mateby-Device'] = devId;
   return Object.assign(base, extra || {});
 }
 
@@ -4728,15 +4742,42 @@ function formatProExpiry(ts) {
 }
 
 function defaultFreeQuotaSub() {
+  if (GUEST_TRIAL.guest_trial_used > 0 && GUEST_TRIAL.register_bonus_preview > 0) {
+    return `注册再赠 ${GUEST_TRIAL.register_bonus_preview} 次批改，刚才记录自动云端同步`;
+  }
+  if (GUEST_TRIAL.device_claimed || GUEST_TRIAL.register_bonus_preview === 0) {
+    return '登录后云端同步批改记录、错题本与额度';
+  }
+  if (DEFAULT_FREE_QUOTA > 1) {
+    return `免登录可试 1 次，注册共享 ${DEFAULT_FREE_QUOTA} 次免费批改`;
+  }
   return DEFAULT_FREE_QUOTA > 0
     ? `新用户注册即赠 ${DEFAULT_FREE_QUOTA} 次批改，记录云端同步`
     : '登录后云端同步批改记录与错题本';
+}
+
+function promptGuestTrialExhausted(customMsg = '') {
+  if (GUEST_TRIAL.register_bonus_preview > 0) {
+    showAuthGate('', {
+      title: `免费试批已用完，注册再送 ${GUEST_TRIAL.register_bonus_preview} 次`,
+      sub: customMsg || `注册自动同步刚才的批改记录与错题，再赠 ${GUEST_TRIAL.register_bonus_preview} 次批改`,
+      tab: 'register',
+    });
+  } else {
+    showAuthGate('', {
+      title: '当前设备免费体验已用完',
+      sub: customMsg || `每台设备最多免费体验 ${GUEST_TRIAL.device_free_cap || DEFAULT_FREE_QUOTA} 次，登录后充值兑换码即可继续`,
+      tab: 'login',
+    });
+  }
 }
 
 function syncAuthUI() {
   const meta = document.getElementById('nav-auth-meta');
   const btn = document.getElementById('nav-auth-btn');
   const qBtn = document.getElementById('nav-quota-btn');
+  const dzSub = document.getElementById('dropzone-sub');
+  const regTab = document.getElementById('auth-tab-register');
   if (SESSION_TOKEN && ACCOUNT) {
     if (qBtn) {
       qBtn.style.display = 'inline-flex';
@@ -4754,14 +4795,48 @@ function syncAuthUI() {
       meta.textContent = ACCOUNT.display_name || ACCOUNT.login_id || '已登录';
       meta.classList.add('clickable');
       meta.title = '查看额度与账号设置';
+      meta.onclick = () => openQuotaModal();
     }
+    if (dzSub) dzSub.textContent = '拍正整页、光线均匀，支持一次选择 1–9 张原图';
+    if (regTab) regTab.textContent = '注册领免费额度';
     if (btn) btn.textContent = '退出';
   } else {
     if (qBtn) qBtn.style.display = 'none';
     if (meta) {
-      meta.textContent = '示例免费看';
-      meta.classList.remove('clickable');
-      meta.removeAttribute('title');
+      if (GUEST_TRIAL.guest_trial_remaining > 0) {
+        meta.textContent = '免登录可试 1 次';
+        meta.classList.remove('clickable');
+        meta.removeAttribute('title');
+        meta.onclick = null;
+      } else if (GUEST_TRIAL.register_bonus_preview > 0) {
+        meta.textContent = `注册再送 ${GUEST_TRIAL.register_bonus_preview} 次`;
+        meta.classList.add('clickable');
+        meta.title = '点击注册领取免费额度';
+        meta.onclick = () => promptGuestTrialExhausted();
+      } else {
+        meta.textContent = '试批已用完';
+        meta.classList.remove('clickable');
+        meta.removeAttribute('title');
+        meta.onclick = null;
+      }
+    }
+    if (dzSub) {
+      if (GUEST_TRIAL.guest_trial_remaining > 0) {
+        const cap = GUEST_TRIAL.device_free_cap || DEFAULT_FREE_QUOTA;
+        const after = Math.max(0, cap - 1);
+        dzSub.textContent = after > 0
+          ? `免登录免费试批 1 份，注册后再送 ${after} 次（同设备共 ${cap} 次）`
+          : '免登录免费试批 1 份，拍正整页、光线均匀';
+      } else if (GUEST_TRIAL.register_bonus_preview > 0) {
+        dzSub.textContent = `免登录试批已用完，点击上传或注册再领 ${GUEST_TRIAL.register_bonus_preview} 次`;
+      } else {
+        dzSub.textContent = `当前设备免费体验已达上限（${GUEST_TRIAL.device_free_cap || DEFAULT_FREE_QUOTA} 次），登录后充值继续`;
+      }
+    }
+    if (regTab) {
+      regTab.textContent = (GUEST_TRIAL.guest_trial_used > 0 && GUEST_TRIAL.register_bonus_preview > 0)
+        ? `注册再领 ${GUEST_TRIAL.register_bonus_preview} 次`
+        : '注册领免费额度';
     }
     if (btn) btn.textContent = '登录 / 注册';
   }
@@ -4802,16 +4877,37 @@ function syncAuthModalMode() {
 
 async function fetchAuthConfig() {
   try {
-    const resp = await fetch(apiUrl('api/v1/web/auth/config'), { cache: 'no-store' });
+    const headers = {};
+    const devId = getOrCreateClientDeviceId();
+    if (devId) headers['X-Mateby-Device'] = devId;
+    const resp = await fetch(apiUrl('api/v1/web/auth/config'), {
+      cache: 'no-store',
+      credentials: 'include',
+      headers,
+    });
     if (!resp.ok) return;
     const data = await resp.json();
     EMAIL_VERIFICATION_ENABLED = Boolean(data.email_verification_enabled);
     if (Number.isFinite(Number(data.default_free_quota))) {
       DEFAULT_FREE_QUOTA = Number(data.default_free_quota);
-      const isResetOpen = document.getElementById('auth-pane-reset')?.classList.contains('active');
-      const subEl = document.getElementById('auth-sub');
-      if (subEl && !isResetOpen) subEl.textContent = defaultFreeQuotaSub();
     }
+    if (typeof data.guest_trial_remaining === 'number') {
+      GUEST_TRIAL = {
+        guest_trial_total: Number(data.guest_trial_total ?? 1),
+        guest_trial_used: Number(data.guest_trial_used ?? 0),
+        guest_trial_remaining: Number(data.guest_trial_remaining ?? 0),
+        device_free_cap: Number(data.device_free_cap ?? DEFAULT_FREE_QUOTA),
+        device_free_used: Number(data.device_free_used ?? 0),
+        device_free_remaining: Number(data.device_free_remaining ?? DEFAULT_FREE_QUOTA),
+        device_claimed: Boolean(data.device_claimed),
+        register_bonus_preview: Number(data.register_bonus_preview ?? 0),
+        guest_ip_limited: Boolean(data.guest_ip_limited),
+      };
+    }
+    const isResetOpen = document.getElementById('auth-pane-reset')?.classList.contains('active');
+    const subEl = document.getElementById('auth-sub');
+    if (subEl && !isResetOpen) subEl.textContent = defaultFreeQuotaSub();
+    syncAuthUI();
     syncAuthModalMode();
   } catch (_) {}
 }
@@ -4993,14 +5089,11 @@ function triggerFilePick() {
     document.getElementById('file-input').click();
     return;
   }
-  requireAccess('登录后上传并批改作业', () => {
-    if (ACCOUNT && !ACCOUNT.is_pro && Number(ACCOUNT.total_remaining || 0) <= 0) {
-      openQuotaModal('批改额度已用完，输入兑换码充值后即可继续上传');
-      return;
-    }
-    showToast('已登录，请选择或拍摄作业图');
-    try { document.getElementById('file-input').click(); } catch (_) {}
-  });
+  if (GUEST_TRIAL.guest_trial_remaining > 0) {
+    document.getElementById('file-input').click();
+    return;
+  }
+  promptGuestTrialExhausted();
 }
 
 function lockWorkbench(silent = false) {
@@ -5028,6 +5121,7 @@ function lockWorkbench(silent = false) {
   syncAuthUI();
   updateMistakesBadgeCount(0);
   renderBrowserTips();
+  fetchAuthConfig();
   if (document.getElementById('view-history').classList.contains('active')) {
     renderHistoryView();
   }
@@ -5246,7 +5340,8 @@ async function handleLoginSubmit(e) {
   try {
     const resp = await fetch(apiUrl('api/v1/web/auth/login'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ login_id: idVal, password: pwdVal }),
     });
     const data = await resp.json().catch(() => ({}));
@@ -5263,6 +5358,7 @@ async function handleLoginSubmit(e) {
     syncAuthUI();
     renderBrowserTips();
     hideAuthGate();
+    fetchAuthConfig();
     const action = pendingAuthAction;
     pendingAuthAction = null;
     await loadAfterUnlock(Boolean(action));
@@ -5353,13 +5449,16 @@ async function handleRegisterSubmit(e) {
     syncAuthUI();
     renderBrowserTips();
     hideAuthGate();
-    if (data.gift_skipped_reason === 'already_claimed') {
-      showToast('注册成功（当前设备或邮箱已领取过免费体验额度，输入兑换码即可充值使用）');
+    if (data.gift_skipped_reason === 'already_claimed' || data.gift_skipped_reason === 'device_cap_reached') {
+      showToast('注册成功（当前设备或邮箱已用完免费体验额度，输入兑换码即可充值使用）');
+    } else if (data.migrated_papers > 0 && ACCOUNT && ACCOUNT.free_quota_total > 0) {
+      showToast(`注册成功，已同步 ${data.migrated_papers} 份记录并再赠 ${ACCOUNT.free_quota_total} 次批改`);
     } else if (ACCOUNT && ACCOUNT.free_quota_total > 0) {
       showToast(`注册成功，已赠送 ${ACCOUNT.free_quota_total} 次免费批改`);
     } else {
       showToast('注册成功');
     }
+    fetchAuthConfig();
     const action = pendingAuthAction;
     pendingAuthAction = null;
     await loadAfterUnlock(Boolean(action));
@@ -5670,7 +5769,7 @@ function renderResultView() {
 }
 
 function switchStageImage(mode) {
-  if (mode === 'structured' && !SESSION_TOKEN) {
+  if (mode === 'structured' && !SESSION_TOKEN && (!currentCase || currentCase.isSeed)) {
     requireAccess('登录后生成可打印电子还原卷', () => switchStageImage('structured'));
     return;
   }
@@ -6131,7 +6230,7 @@ function renderQuestionList() {
 async function flipQuestion(qNum) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
-  if (!SESSION_TOKEN) {
+  if (!SESSION_TOKEN && currentCase.isSeed) {
     requireAccess('登录后体验一键改判并更新红笔图', () => flipQuestion(qNum));
     return;
   }
@@ -6144,6 +6243,7 @@ async function flipQuestion(qNum) {
   try {
     const resp = await fetch(apiUrl(`api/v1/web/cases/${encodeURIComponent(currentCase.id)}/items/${qNum}`), {
       method: 'PATCH',
+      credentials: 'include',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ ok: nextOk, teacherNote: item.teacherNote || '' }),
     });
@@ -6165,7 +6265,7 @@ async function flipQuestion(qNum) {
 async function updateTeacherNote(qNum, val) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
-  if (!SESSION_TOKEN) {
+  if (!SESSION_TOKEN && currentCase.isSeed) {
     requireAccess('登录后保存批注并更新红笔图', () => updateTeacherNote(qNum, val));
     return;
   }
@@ -6173,6 +6273,7 @@ async function updateTeacherNote(qNum, val) {
   try {
     const resp = await fetch(apiUrl(`api/v1/web/cases/${encodeURIComponent(currentCase.id)}/items/${qNum}`), {
       method: 'PATCH',
+      credentials: 'include',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ teacherNote: item.teacherNote }),
     });
@@ -6322,7 +6423,7 @@ let elapsedTimer = null;
 async function requestJSON(url, options, timeout, controller = new AbortController()) {
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(url, {...options, signal: controller.signal, cache: 'no-store'});
+    const response = await fetch(url, {credentials: 'include', ...options, signal: controller.signal, cache: 'no-store'});
     if (!response.ok) {
       let detail;
       try { detail = (await response.json()).detail; } catch (_) {}
@@ -6423,13 +6524,21 @@ function finishJob(job, result, error) {
     const saved = saveCaseToLocalHistory(result, true);
     if (saved) dropReceipt(job.jobId);
     if (current) openCase(result.id);
-    if (current || !job.batch) showToast(saved ? '批改完成，已存入「我的记录」' : '批改完成，浏览器存储空间不足');
-    refreshAccountStatus();
+    if (current || !job.batch) {
+      if (!SESSION_TOKEN) {
+        showToast('免费试批完成！注册账号即可云端保存并再领 2 次批改');
+      } else {
+        showToast(saved ? '批改完成，已存入「我的记录」' : '批改完成，浏览器存储空间不足');
+      }
+    }
+    if (SESSION_TOKEN) refreshAccountStatus();
+    else fetchAuthConfig();
   } else {
     dropReceipt(job.jobId);
     if (current) { switchTopTab('upload'); showUploadAlert(error); }
     else if (!job.item) showToast(error);
-    refreshAccountStatus();
+    if (SESSION_TOKEN) refreshAccountStatus();
+    else fetchAuthConfig();
   }
   if (document.getElementById('view-history').classList.contains('active')) renderHistoryView();
   if (!job.batch && job.preview?.startsWith('blob:')) URL.revokeObjectURL(job.preview);
@@ -6441,7 +6550,7 @@ function scheduleJob(job, delay) {
 }
 
 async function pollJob(job) {
-  if (job.uploading || job.controller || !SESSION_TOKEN || jobs.get(job.jobId) !== job) return;
+  if (job.uploading || job.controller || jobs.get(job.jobId) !== job) return;
   const controller = job.controller = new AbortController();
   let data;
   try {
@@ -6491,7 +6600,6 @@ function refreshJob(job) {
 }
 
 function resumeJobs(openProgress = false) {
-  if (!SESSION_TOKEN) return;
   const saved = [];
   try {
     const old = JSON.parse(sessionStorage.getItem('mateby_paper_active_job') || 'null');
@@ -6607,8 +6715,18 @@ async function submitPaper(files, item = null) {
   } catch (err) {
     if (err.status >= 400 && err.status < 500 && err.status !== 408) {
       finishJob(job, null, err.message);
-      if (err.status === 401) lockWorkbench();
-      if (err.status === 402) openQuotaModal(err.message);
+      if (err.status === 401) {
+        if (SESSION_TOKEN) lockWorkbench();
+        else promptGuestTrialExhausted(err.message);
+      }
+      if (err.status === 402) {
+        if (SESSION_TOKEN) {
+          openQuotaModal(err.message);
+        } else {
+          fetchAuthConfig();
+          promptGuestTrialExhausted(err.message);
+        }
+      }
       if (err.status === 429) showToast(err.message);
       return;
     }
@@ -6748,7 +6866,20 @@ function clearStagedFiles() {
 async function startMultiGrading() {
   if (!STAGED_FILES.length) return;
   const needCredits = multiMode === 'merged' ? 1 : STAGED_FILES.length;
-  if (ACCOUNT && !ACCOUNT.is_pro && needCredits > Number(ACCOUNT.total_remaining || 0)) {
+  if (!SESSION_TOKEN) {
+    if (GUEST_TRIAL.guest_trial_remaining <= 0) {
+      promptGuestTrialExhausted();
+      return;
+    }
+    if (needCredits > GUEST_TRIAL.guest_trial_remaining) {
+      showAuthGate('', {
+        title: '多张批量批改需先注册账号',
+        sub: '免登录支持先试批 1 份，注册再送 2 次并解锁多图批量批改',
+        tab: 'register',
+      });
+      return;
+    }
+  } else if (ACCOUNT && !ACCOUNT.is_pro && needCredits > Number(ACCOUNT.total_remaining || 0)) {
     openQuotaModal(`当前剩余 ${ACCOUNT.total_remaining || 0} 次额度，本次需要 ${needCredits} 次`);
     return;
   }
@@ -6988,8 +7119,8 @@ const dz = document.getElementById('dropzone');
 dz.addEventListener('drop', e => {
   if (e.dataTransfer.files && e.dataTransfer.files.length) {
     const dropped = Array.from(e.dataTransfer.files);
-    if (!SESSION_TOKEN) {
-      requireAccess('登录后开始批改已拖入的作业', () => handleFilePicked(dropped));
+    if (!SESSION_TOKEN && GUEST_TRIAL.guest_trial_remaining <= 0) {
+      promptGuestTrialExhausted();
     } else {
       handleFilePicked(dropped);
     }
@@ -7097,6 +7228,7 @@ async function ensureStructuredSheetLoaded(caseId, force = false) {
   try {
     const resp = await fetch(apiUrl(`api/v1/web/cases/${encodeURIComponent(caseId)}/structure`), {
       method: 'POST',
+      credentials: 'include',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ force: !!force }),
     });
@@ -7907,6 +8039,7 @@ async function loadAfterUnlock(preserveView = false) {
   }
   syncAuthUI();
   hideAuthGate();
+  resumeJobs(false);
   await fetchDemos(v === 'result' || v === 'strip' || v === 'compare' ? (params.get('case') || 'p7_grammar') : null);
   if (v === 'strip') switchStageImage('strip');
   else if (v === 'compare') switchStageImage('compare');
