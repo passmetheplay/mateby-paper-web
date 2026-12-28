@@ -3668,6 +3668,38 @@
     display: block;
     object-fit: cover;
   }
+  .otp-row {
+    display: grid;
+    grid-template-columns: 1fr 120px;
+    gap: 8px;
+    align-items: center;
+  }
+  .otp-row.hidden { display: none; }
+  .otp-send-btn {
+    height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .otp-send-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .auth-link-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -4px;
+  }
+  .auth-text-link {
+    background: none;
+    border: none;
+    padding: 2px 0;
+    color: var(--ink-secondary);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .auth-text-link:hover { color: var(--vermilion); }
+  .auth-text-link.hidden { display: none; }
   .quota-summary-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -4221,6 +4253,9 @@
       <form class="auth-form" onsubmit="handleLoginSubmit(event)">
         <input id="login-id-input" class="auth-input" type="text" autocomplete="username" placeholder="用户名或邮箱" required />
         <input id="login-pwd-input" class="auth-input" type="password" autocomplete="current-password" placeholder="密码" required />
+        <div class="auth-link-row">
+          <button type="button" class="auth-text-link hidden" id="forgot-pwd-link" onclick="switchAuthTab('reset')">忘记密码？</button>
+        </div>
         <div class="auth-error" id="login-error"></div>
         <button class="btn-primary" type="submit" id="login-submit-btn" style="width:100%">立即登录</button>
       </form>
@@ -4231,13 +4266,37 @@
         <input id="reg-id-input" class="auth-input" type="text" autocomplete="username" placeholder="用户名或邮箱（3–64 位）" required />
         <input id="reg-pwd-input" class="auth-input" type="password" autocomplete="new-password" placeholder="设置密码（至少 6 位）" minlength="6" required />
         <div class="captcha-row">
-          <input id="reg-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="输入右侧验证码" required />
+          <input id="reg-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="输入右侧图形码" />
           <button type="button" class="captcha-img-btn" onclick="refreshCaptcha()" title="点击刷新验证码">
             <img id="captcha-img" src="" alt="图形验证码" />
           </button>
         </div>
+        <div class="otp-row hidden" id="reg-otp-row">
+          <input id="reg-email-code-input" class="auth-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="输入 6 位邮箱验证码" />
+          <button type="button" class="btn-secondary otp-send-btn" id="reg-send-otp-btn" onclick="sendEmailOtp('register')">获取验证码</button>
+        </div>
         <div class="auth-error" id="reg-error"></div>
         <button class="btn-primary" type="submit" id="reg-submit-btn" style="width:100%">免费注册并领取额度</button>
+      </form>
+    </div>
+
+    <div class="auth-pane" id="auth-pane-reset">
+      <form class="auth-form" onsubmit="handleResetSubmit(event)">
+        <input id="reset-email-input" class="auth-input" type="email" autocomplete="email" placeholder="输入注册邮箱" required />
+        <div class="captcha-row">
+          <input id="reset-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="输入右侧图形码" />
+          <button type="button" class="captcha-img-btn" onclick="refreshCaptcha()" title="点击刷新验证码">
+            <img id="reset-captcha-img" src="" alt="图形验证码" />
+          </button>
+        </div>
+        <div class="otp-row">
+          <input id="reset-email-code-input" class="auth-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="输入 6 位邮箱验证码" required />
+          <button type="button" class="btn-secondary otp-send-btn" id="reset-send-otp-btn" onclick="sendEmailOtp('reset_password')">获取验证码</button>
+        </div>
+        <input id="reset-pwd-input" class="auth-input" type="password" autocomplete="new-password" placeholder="设置新密码（至少 6 位）" minlength="6" required />
+        <div class="auth-error" id="reset-error"></div>
+        <button class="btn-primary" type="submit" id="reset-submit-btn" style="width:100%">确认重置密码</button>
+        <button type="button" class="auth-text-link" style="margin:0 auto" onclick="switchAuthTab('login')">返回登录</button>
       </form>
     </div>
 
@@ -4319,6 +4378,10 @@ let SESSION_TOKEN = localStorage.getItem('mateby_paper_session_token') || '';
 let ACCOUNT = null;
 let RECENT_LEDGER = [];
 let CURRENT_CAPTCHA_ID = '';
+let EMAIL_VERIFICATION_ENABLED = false;
+let DEFAULT_FREE_QUOTA = 3;
+let regOtpCooldownTimer = null;
+let resetOtpCooldownTimer = null;
 
 function currentHistoryStorageKey() {
   if (SESSION_TOKEN && ACCOUNT && ACCOUNT.user_id) {
@@ -4650,17 +4713,145 @@ function handleAuthBtnClick() {
   }
 }
 
+function syncAuthModalMode() {
+  const forgotLink = document.getElementById('forgot-pwd-link');
+  const regOtpRow = document.getElementById('reg-otp-row');
+  const regIdInput = document.getElementById('reg-id-input');
+  const regCapInput = document.getElementById('reg-captcha-input');
+  const hint = document.querySelector('#auth-gate .auth-hint');
+  if (forgotLink) forgotLink.classList.toggle('hidden', !EMAIL_VERIFICATION_ENABLED);
+  if (regOtpRow) regOtpRow.classList.toggle('hidden', !EMAIL_VERIFICATION_ENABLED);
+  if (regIdInput) {
+    regIdInput.type = EMAIL_VERIFICATION_ENABLED ? 'email' : 'text';
+    regIdInput.placeholder = EMAIL_VERIFICATION_ENABLED ? '输入常用邮箱（用于接收验证码）' : '用户名或邮箱（3–64 位）';
+  }
+  if (regCapInput) {
+    regCapInput.placeholder = EMAIL_VERIFICATION_ENABLED ? '先填图形码再点获取' : '输入右侧图形码';
+  }
+  if (hint) {
+    hint.textContent = EMAIL_VERIFICATION_ENABLED
+      ? '支持邮箱验证码注册与找回密码，示范样卷免登录浏览'
+      : '无需手机号与短信，示范样卷可免登录浏览';
+  }
+}
+
+async function fetchAuthConfig() {
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/config'), { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    EMAIL_VERIFICATION_ENABLED = Boolean(data.email_verification_enabled);
+    if (Number.isFinite(Number(data.default_free_quota))) {
+      DEFAULT_FREE_QUOTA = Number(data.default_free_quota);
+    }
+    syncAuthModalMode();
+  } catch (_) {}
+}
+
+function startOtpCooldown(purpose, seconds) {
+  const isReset = purpose === 'reset_password';
+  const btn = document.getElementById(isReset ? 'reset-send-otp-btn' : 'reg-send-otp-btn');
+  if (!btn) return;
+  let left = Math.max(1, Number(seconds) || 60);
+  if (isReset && resetOtpCooldownTimer) clearInterval(resetOtpCooldownTimer);
+  if (!isReset && regOtpCooldownTimer) clearInterval(regOtpCooldownTimer);
+  btn.disabled = true;
+  btn.textContent = `${left}s 后重发`;
+  const timer = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(timer);
+      btn.disabled = false;
+      btn.textContent = '获取验证码';
+      if (isReset) resetOtpCooldownTimer = null;
+      else regOtpCooldownTimer = null;
+    } else {
+      btn.textContent = `${left}s 后重发`;
+    }
+  }, 1000);
+  if (isReset) resetOtpCooldownTimer = timer;
+  else regOtpCooldownTimer = timer;
+}
+
+async function sendEmailOtp(purpose) {
+  const isReset = purpose === 'reset_password';
+  const emailInput = document.getElementById(isReset ? 'reset-email-input' : 'reg-id-input');
+  const capInput = document.getElementById(isReset ? 'reset-captcha-input' : 'reg-captcha-input');
+  const btn = document.getElementById(isReset ? 'reset-send-otp-btn' : 'reg-send-otp-btn');
+  const errEl = document.getElementById(isReset ? 'reset-error' : 'reg-error');
+  const codeInput = document.getElementById(isReset ? 'reset-email-code-input' : 'reg-email-code-input');
+
+  const email = (emailInput?.value || '').trim();
+  const capCode = (capInput?.value || '').trim();
+  if (errEl) errEl.textContent = '';
+
+  if (!email || !email.includes('@')) {
+    if (errEl) errEl.textContent = '请先输入有效的邮箱地址';
+    emailInput?.focus();
+    return;
+  }
+  if (!capCode) {
+    if (errEl) errEl.textContent = '请先输入图形验证码';
+    capInput?.focus();
+    return;
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '发送中...';
+  }
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/email-code'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        purpose,
+        captcha_id: CURRENT_CAPTCHA_ID,
+        captcha_code: capCode,
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (capInput) capInput.value = '';
+    refreshCaptcha();
+    if (!resp.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
+      if (errEl) errEl.textContent = data.detail || '发送失败，请稍后重试';
+      return;
+    }
+    startOtpCooldown(purpose, data.cooldown || 60);
+    showToast(data.message || '验证码已发送至邮箱，10 分钟内有效');
+    codeInput?.focus();
+  } catch (_) {
+    if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
+    if (errEl) errEl.textContent = '网络异常，请稍后重试';
+  }
+}
+
 function switchAuthTab(tab) {
   const isReg = tab === 'register';
-  document.getElementById('auth-tab-login').classList.toggle('active', !isReg);
+  const isReset = tab === 'reset';
+  const isLogin = !isReg && !isReset;
+  document.getElementById('auth-tab-login').classList.toggle('active', isLogin);
   document.getElementById('auth-tab-register').classList.toggle('active', isReg);
-  document.getElementById('auth-pane-login').classList.toggle('active', !isReg);
+  document.getElementById('auth-pane-login').classList.toggle('active', isLogin);
   document.getElementById('auth-pane-register').classList.toggle('active', isReg);
+  document.getElementById('auth-pane-reset')?.classList.toggle('active', isReset);
   document.getElementById('login-error').textContent = '';
   document.getElementById('reg-error').textContent = '';
+  const resetErr = document.getElementById('reset-error');
+  if (resetErr) resetErr.textContent = '';
+  const titleEl = document.getElementById('auth-title');
+  if (titleEl && isReset) titleEl.textContent = '通过邮箱重置密码';
+  else if (titleEl && titleEl.textContent === '通过邮箱重置密码') titleEl.textContent = '登录或注册账号';
   if (isReg) {
     refreshCaptcha();
     setTimeout(() => document.getElementById('reg-id-input').focus(), 40);
+  } else if (isReset) {
+    refreshCaptcha();
+    const loginEmail = (document.getElementById('login-id-input').value || '').trim();
+    const resetEmailEl = document.getElementById('reset-email-input');
+    if (resetEmailEl && !resetEmailEl.value && loginEmail.includes('@')) resetEmailEl.value = loginEmail;
+    setTimeout(() => resetEmailEl?.focus(), 40);
   } else {
     setTimeout(() => document.getElementById('login-id-input').focus(), 40);
   }
@@ -4672,8 +4863,10 @@ async function refreshCaptcha() {
     if (!resp.ok) return;
     const data = await resp.json();
     CURRENT_CAPTCHA_ID = data.captcha_id || '';
-    const img = document.getElementById('captcha-img');
-    if (img && data.image_data_url) img.src = data.image_data_url;
+    ['captcha-img', 'reset-captcha-img'].forEach(id => {
+      const img = document.getElementById(id);
+      if (img && data.image_data_url) img.src = data.image_data_url;
+    });
   } catch (_) {}
 }
 
@@ -4943,27 +5136,41 @@ async function handleRegisterSubmit(e) {
   const idVal = document.getElementById('reg-id-input').value.trim();
   const pwdVal = document.getElementById('reg-pwd-input').value;
   const capVal = document.getElementById('reg-captcha-input').value.trim();
+  const emailCodeVal = (document.getElementById('reg-email-code-input')?.value || '').trim();
   const btn = document.getElementById('reg-submit-btn');
   const err = document.getElementById('reg-error');
+  err.textContent = '';
+  if (EMAIL_VERIFICATION_ENABLED) {
+    if (!idVal.includes('@')) {
+      err.textContent = '请输入有效的邮箱地址';
+      return;
+    }
+    if (!emailCodeVal) {
+      err.textContent = '请先获取并填写 6 位邮箱验证码';
+      return;
+    }
+  } else if (!capVal) {
+    err.textContent = '请输入右侧图形验证码';
+    return;
+  }
   btn.disabled = true;
   btn.textContent = '注册中...';
-  err.textContent = '';
   try {
+    const payload = EMAIL_VERIFICATION_ENABLED
+      ? { login_id: idVal, password: pwdVal, email_code: emailCodeVal }
+      : { login_id: idVal, password: pwdVal, captcha_id: CURRENT_CAPTCHA_ID, captcha_code: capVal };
     const resp = await fetch(apiUrl('api/v1/web/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        login_id: idVal,
-        password: pwdVal,
-        captcha_id: CURRENT_CAPTCHA_ID,
-        captcha_code: capVal,
-      }),
+      body: JSON.stringify(payload),
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       err.textContent = data.detail || '注册失败，请检查填写信息';
-      document.getElementById('reg-captcha-input').value = '';
-      refreshCaptcha();
+      if (!EMAIL_VERIFICATION_ENABLED) {
+        document.getElementById('reg-captcha-input').value = '';
+        refreshCaptcha();
+      }
       return;
     }
     SESSION_TOKEN = data.session_token;
@@ -4973,10 +5180,12 @@ async function handleRegisterSubmit(e) {
     loadLocalHistory();
     document.getElementById('reg-pwd-input').value = '';
     document.getElementById('reg-captcha-input').value = '';
+    const ecEl = document.getElementById('reg-email-code-input');
+    if (ecEl) ecEl.value = '';
     syncAuthUI();
     renderBrowserTips();
     hideAuthGate();
-    showToast(`注册成功，已赠送 ${ACCOUNT ? ACCOUNT.free_quota_total : 3} 次免费批改`);
+    showToast(`注册成功，已赠送 ${ACCOUNT ? ACCOUNT.free_quota_total : DEFAULT_FREE_QUOTA} 次免费批改`);
     const action = pendingAuthAction;
     pendingAuthAction = null;
     await loadAfterUnlock(Boolean(action));
@@ -4986,6 +5195,45 @@ async function handleRegisterSubmit(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = '免费注册并领取额度';
+  }
+}
+
+async function handleResetSubmit(e) {
+  e.preventDefault();
+  const emailVal = (document.getElementById('reset-email-input')?.value || '').trim();
+  const codeVal = (document.getElementById('reset-email-code-input')?.value || '').trim();
+  const pwdVal = document.getElementById('reset-pwd-input')?.value || '';
+  const btn = document.getElementById('reset-submit-btn');
+  const err = document.getElementById('reset-error');
+  err.textContent = '';
+  btn.disabled = true;
+  btn.textContent = '重置中...';
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/reset-password'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: emailVal,
+        email_code: codeVal,
+        new_password: pwdVal,
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      err.textContent = data.detail || '重置失败，请核对邮箱与验证码';
+      return;
+    }
+    document.getElementById('login-id-input').value = emailVal;
+    document.getElementById('reset-email-code-input').value = '';
+    document.getElementById('reset-pwd-input').value = '';
+    document.getElementById('reset-captcha-input').value = '';
+    switchAuthTab('login');
+    showToast(data.message || '密码已重置，请使用新密码登录');
+  } catch (_) {
+    err.textContent = '网络连接异常，请稍后重试';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '确认重置密码';
   }
 }
 
@@ -7470,6 +7718,7 @@ async function loadAfterUnlock(preserveView = false) {
   loadLocalHistory();
   loadUserPrefs();
   renderBrowserTips();
+  fetchAuthConfig();
   const params = new URLSearchParams(window.location.search);
   const v = params.get('view');
   if (SESSION_TOKEN) {
