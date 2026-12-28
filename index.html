@@ -1303,7 +1303,7 @@
 
   .sample-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 
@@ -2440,11 +2440,43 @@
     position: fixed;
     inset: 0;
     z-index: 200;
-    background: var(--canvas);
+    background: rgba(31, 27, 22, 0.42);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
+  }
+
+  .browser-tip-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    background: #FAF7F2;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .browser-tip-close {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 12px;
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  .browser-tip-close:hover {
+    color: var(--ink-primary);
+    background: rgba(31, 27, 22, 0.06);
   }
 
   .auth-gate.hidden { display: none; }
@@ -3589,8 +3621,8 @@
     </nav>
 
     <div class="nav-right">
-      <span class="nav-meta">内部试用版</span>
-      <button class="lock-btn" onclick="lockWorkbench()">退出</button>
+      <span class="nav-meta" id="nav-auth-meta">示例免费看</span>
+      <button class="lock-btn" id="nav-auth-btn" onclick="handleAuthBtnClick()">输入口令</button>
     </div>
   </div>
 </header>
@@ -3642,7 +3674,7 @@
             <button type="button" class="upload-alert-close" onclick="hideUploadAlert()" aria-label="关闭提示">✕</button>
           </div>
 
-          <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+          <div class="dropzone" id="dropzone" onclick="triggerFilePick()">
             <input type="file" id="file-input" accept="image/*" multiple hidden onchange="handleFilePicked(this.files)" />
             <div class="dropzone-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -3654,7 +3686,7 @@
             <div class="dropzone-title">拍照、选图，或把作业图拖到这里</div>
             <div class="dropzone-hint">拍正整页、光线均匀，支持一次选择 1–9 张原图</div>
             <div class="dropzone-actions" onclick="event.stopPropagation()">
-              <button class="btn-primary" onclick="document.getElementById('file-input').click()">
+              <button class="btn-primary" onclick="triggerFilePick()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
                   <circle cx="12" cy="13" r="3"/>
@@ -3699,7 +3731,7 @@
           <div class="meta-drawer" id="meta-drawer">
             <div class="field">
               <label for="input-submitter">提交老师 / 班级</label>
-              <input id="input-submitter" type="text" placeholder="如：罗湖校区 · 高一 3 班" />
+              <input id="input-submitter" type="text" placeholder="如：高一英语 · 周测卷" />
             </div>
             <div class="field">
               <label for="input-note">作业说明</label>
@@ -3725,9 +3757,9 @@
 
         <div class="physical-sheet" id="hero-sheet-wrap">
           <div class="compare-stage" id="hero-compare-stage" style="--split: 44%">
-            <img class="compare-base" src="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果" draggable="false" />
+            <img class="compare-base" data-asset="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果" draggable="false" />
             <div class="compare-overlay">
-              <img class="compare-orig" src="assets/p7_orig.png" alt="高一期末语法填空学生原卷" draggable="false" />
+              <img class="compare-orig" data-asset="assets/p7_orig.jpg" alt="高一期末语法填空学生原卷" draggable="false" />
             </div>
             <div class="compare-divider" aria-hidden="true">
               <div class="compare-knob">
@@ -3738,7 +3770,7 @@
               </div>
             </div>
           </div>
-          <img id="hero-preview-img" src="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果图" style="display:none" onclick="openHeroLightbox()" />
+          <img id="hero-preview-img" data-asset="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果图" style="display:none" onclick="openHeroLightbox()" />
         </div>
 
         <div class="desk-caption">
@@ -3870,6 +3902,8 @@
       <button type="button" class="preflight-apply-btn" id="preflight-apply-btn" onclick="applyDetectedSubjectDefault()">设为默认科目</button>
     </div>
 
+    <div id="result-browser-tip"></div>
+
     <div class="result-grid">
       <div class="paper-stage">
         <div class="stage-bar">
@@ -3894,11 +3928,11 @@
         </div>
 
         <div class="stage-canvas" id="stage-canvas-wrap">
-          <img id="stage-img" src="assets/p7_graded.jpg" alt="批改结果图" onclick="openCurrentLightbox()" />
+          <img id="stage-img" data-asset="assets/p7_graded.jpg" alt="批改结果图" onclick="openCurrentLightbox()" />
           <div class="compare-stage" id="res-compare-stage" style="display:none;--split:44%">
-            <img class="compare-base" id="res-cmp-graded" src="assets/p7_graded.jpg" alt="红笔批改卷" draggable="false" />
+            <img class="compare-base" id="res-cmp-graded" data-asset="assets/p7_graded.jpg" alt="红笔批改卷" draggable="false" />
             <div class="compare-overlay">
-              <img class="compare-orig" id="res-cmp-orig" src="assets/p7_orig.png" alt="学生原卷" draggable="false" />
+              <img class="compare-orig" id="res-cmp-orig" data-asset="assets/p7_orig.jpg" alt="学生原卷" draggable="false" />
             </div>
             <div class="compare-divider" aria-hidden="true">
               <div class="compare-knob">
@@ -3970,6 +4004,7 @@
         <button class="btn-primary" onclick="switchTopTab('upload')">上传新作业</button>
       </div>
     </div>
+    <div id="history-browser-tip"></div>
     <div id="pending-jobs"></div>
     <div id="history-container"></div>
   </section>
@@ -4020,7 +4055,7 @@
 </div>
 
 <!-- Access Code Gate -->
-<div class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+<div class="auth-gate hidden" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title" onclick="if (event.target === this) dismissAuthGate()">
   <div class="auth-card">
     <div class="auth-brand">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C83226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -4029,14 +4064,15 @@
       </svg>
       <span>码特精批</span>
     </div>
-    <h1 class="auth-title" id="auth-title">输入内部试用口令</h1>
-    <p class="auth-sub">验证通过后本机自动记住，无需重复输入</p>
+    <h1 class="auth-title" id="auth-title">输入试用口令</h1>
+    <p class="auth-sub" id="auth-sub">验证通过后本机自动记住，无需重复输入</p>
     <form class="auth-form" onsubmit="handleAuthSubmit(event)">
       <input id="auth-code-input" class="auth-input" type="password" autocomplete="current-password" placeholder="请输入试用口令" required />
       <div class="auth-error" id="auth-error"></div>
-      <button class="btn-primary" type="submit" id="auth-submit-btn" style="width:100%">进入批改工作台</button>
+      <button class="btn-primary" type="submit" id="auth-submit-btn" style="width:100%">解锁并继续</button>
     </form>
-    <div class="auth-hint">仅限内部试用老师使用，保护学生作业隐私</div>
+    <button type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="dismissAuthGate()">先逛示例，稍后再填</button>
+    <div class="auth-hint">示例免口令免费体验，上传批改时再验证口令</div>
   </div>
 </div>
 
@@ -4055,11 +4091,18 @@ function mediaUrl(u) {
   const s = String(u).trim();
   if (/^(https?:|data:|blob:)/i.test(s)) return s;
   const clean = s.replace(/^\/+/, '');
-  if (clean.startsWith('files/')) {
+  if (clean.startsWith('files/') || clean.startsWith('assets/')) {
     return API_ORIGIN ? `${API_ORIGIN}/${clean}` : clean;
   }
   return s;
 }
+function hydrateStaticAssets() {
+  document.querySelectorAll('img[data-asset]').forEach(img => {
+    const assetPath = img.getAttribute('data-asset');
+    if (assetPath) img.src = mediaUrl(assetPath);
+  });
+}
+hydrateStaticAssets();
 const LOCAL_HISTORY_KEY = 'mateby_paper_my_history_v1';
 let CASES = [];
 let LOCAL_HISTORY = [];
@@ -4174,7 +4217,47 @@ function clearLocalHistory() {
   showToast('已清空本机记录');
 }
 
+function isInAppBrowser() {
+  return /MicroMessenger|Xiaohongshu|xhs|Weibo|QQ\//i.test(navigator.userAgent || '');
+}
+
+function dismissBrowserTip(slot) {
+  try {
+    sessionStorage.setItem(`mateby_paper_tip_dismissed_${slot}`, '1');
+  } catch (_) {}
+  const el = document.getElementById(`${slot}-browser-tip`);
+  if (el) el.innerHTML = '';
+}
+
+function renderBrowserTips() {
+  const inApp = isInAppBrowser();
+  const hEl = document.getElementById('history-browser-tip');
+  if (hEl) {
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('mateby_paper_tip_dismissed_history') === '1'; } catch (_) {}
+    if (dismissed) {
+      hEl.innerHTML = '';
+    } else {
+      const msg = inApp
+        ? '当前在 App 内置浏览器打开，记录仅存本机缓存；建议点右上角用系统浏览器打开，或及时「保存红笔图」存相册'
+        : '批改记录保存在当前浏览器本地，更换设备或清理缓存前建议先「保存红笔图」';
+      hEl.innerHTML = `<div class="browser-tip-bar" role="note"><span>${msg}</span><button type="button" class="browser-tip-close" onclick="dismissBrowserTip('history')">知道了</button></div>`;
+    }
+  }
+  const rEl = document.getElementById('result-browser-tip');
+  if (rEl) {
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('mateby_paper_tip_dismissed_result') === '1'; } catch (_) {}
+    if (!inApp || dismissed) {
+      rEl.innerHTML = '';
+    } else {
+      rEl.innerHTML = `<div class="browser-tip-bar" role="note"><span>当前在 App 内置浏览器打开，建议点右上角用系统浏览器打开，或直接点击右上角「保存红笔图」存相册</span><button type="button" class="browser-tip-close" onclick="dismissBrowserTip('result')">知道了</button></div>`;
+    }
+  }
+}
+
 function renderHistoryView() {
+  renderBrowserTips();
   renderPending();
   const wrap = document.getElementById('history-container');
   const clearBtn = document.getElementById('clear-history-btn');
@@ -4282,7 +4365,7 @@ function switchHeroPreview(mode) {
   } else {
     cmp.style.display = 'none';
     single.style.display = 'block';
-    single.src = mode === 'graded' ? 'assets/p7_graded.jpg' : 'assets/p7_orig.png';
+    single.src = mediaUrl(mode === 'graded' ? 'assets/p7_graded.jpg' : 'assets/p7_orig.jpg');
     cap.textContent = mode === 'graded'
       ? '潦草手写与涂改下，精准圈出第 64 空 celebrately 词尾误写'
       : '学生原始卷面照片，可切回“同屏对比”滑动查看红笔批改';
@@ -4290,12 +4373,41 @@ function switchHeroPreview(mode) {
 }
 
 function openHeroLightbox() {
-  const src = heroPreviewMode === 'graded' ? 'assets/p7_graded.jpg' : 'assets/p7_orig.png';
+  const src = mediaUrl(heroPreviewMode === 'graded' ? 'assets/p7_graded.jpg' : 'assets/p7_orig.jpg');
   const title = heroPreviewMode === 'graded' ? '高一期末语法填空 · 红笔批改效果' : '高一期末语法填空 · 学生原卷';
   openLightbox(src, title);
 }
 
-function showAuthGate(errMsg) {
+let pendingAuthAction = null;
+
+function syncAuthUI() {
+  const meta = document.getElementById('nav-auth-meta');
+  const btn = document.getElementById('nav-auth-btn');
+  if (ACCESS_CODE) {
+    if (meta) meta.textContent = '已解锁';
+    if (btn) btn.textContent = '退出';
+  } else {
+    if (meta) meta.textContent = '示例免费看';
+    if (btn) btn.textContent = '输入口令';
+  }
+}
+
+function handleAuthBtnClick() {
+  if (ACCESS_CODE) {
+    lockWorkbench();
+  } else {
+    showAuthGate('', {
+      title: '输入试用口令',
+      sub: '解锁后可拍照上传作业、改判与同步错题本',
+    });
+  }
+}
+
+function showAuthGate(errMsg, opts = {}) {
+  const titleEl = document.getElementById('auth-title');
+  const subEl = document.getElementById('auth-sub');
+  if (titleEl) titleEl.textContent = opts.title || '输入试用口令';
+  if (subEl) subEl.textContent = opts.sub || '验证通过后本机自动记住，无需重复输入';
   document.getElementById('auth-gate').classList.remove('hidden');
   document.getElementById('auth-error').textContent = errMsg || '';
   setTimeout(() => document.getElementById('auth-code-input').focus(), 50);
@@ -4304,6 +4416,35 @@ function showAuthGate(errMsg) {
 function hideAuthGate() {
   document.getElementById('auth-gate').classList.add('hidden');
   document.getElementById('auth-error').textContent = '';
+}
+
+function dismissAuthGate() {
+  pendingAuthAction = null;
+  hideAuthGate();
+}
+
+function requireAccess(reasonTitle, onUnlocked) {
+  if (ACCESS_CODE) {
+    if (typeof onUnlocked === 'function') onUnlocked();
+    return true;
+  }
+  pendingAuthAction = typeof onUnlocked === 'function' ? onUnlocked : null;
+  showAuthGate('', {
+    title: reasonTitle || '输入试用口令，开始批改作业',
+    sub: '验证后本机自动记住，不再重复弹出',
+  });
+  return false;
+}
+
+function triggerFilePick() {
+  if (ACCESS_CODE) {
+    document.getElementById('file-input').click();
+    return;
+  }
+  requireAccess('输入试用口令，上传并批改作业', () => {
+    showToast('口令已验证，请选择或拍摄作业图');
+    try { document.getElementById('file-input').click(); } catch (_) {}
+  });
 }
 
 function lockWorkbench() {
@@ -4315,8 +4456,12 @@ function lockWorkbench() {
   }
   localStorage.removeItem('mateby_paper_access_code');
   ACCESS_CODE = '';
+  pendingAuthAction = null;
   document.getElementById('auth-code-input').value = '';
-  showAuthGate('');
+  syncAuthUI();
+  updateMistakesBadgeCount(0);
+  switchTopTab('upload');
+  showToast('已退出登录，仍可免费浏览示范样卷');
 }
 
 async function verifyCodeWithServer(code) {
@@ -4350,13 +4495,17 @@ async function handleAuthSubmit(e) {
     }
     ACCESS_CODE = val;
     localStorage.setItem('mateby_paper_access_code', val);
+    syncAuthUI();
     hideAuthGate();
-    await loadAfterUnlock();
+    const action = pendingAuthAction;
+    pendingAuthAction = null;
+    await loadAfterUnlock(Boolean(action));
+    if (action) action();
   } catch (_) {
     err.textContent = '网络连接异常，请稍后重试';
   } finally {
     btn.disabled = false;
-    btn.textContent = '进入批改工作台';
+    btn.textContent = '解锁并继续';
   }
 }
 
@@ -4451,12 +4600,9 @@ function applyDetectedSubjectDefault() {
 
 async function fetchDemos(openIdAfter) {
   try {
-    const resp = await fetch(apiUrl('api/v1/web/demos'), { cache: 'no-store', headers: authHeaders() });
-    if (resp.status === 401) {
-      lockWorkbench();
-      showAuthGate('口令已失效，请重新输入');
-      return;
-    }
+    const opts = { cache: 'no-store' };
+    if (ACCESS_CODE) opts.headers = authHeaders();
+    const resp = await fetch(apiUrl('api/v1/web/demos'), opts);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const data = await resp.json();
     CASES = [...(data.cases || []), ...CASES.filter(c => !c.isSeed)];
@@ -4495,7 +4641,7 @@ function switchTopTab(tab) {
 function renderQuickSamples() {
   const wrap = document.getElementById('quick-sample-list');
   const demos = CASES.filter(c => c.isSeed);
-  wrap.innerHTML = (demos.length ? demos : CASES).slice(0, 3).map(c => {
+  wrap.innerHTML = (demos.length ? demos : CASES).map(c => {
     const sc = calcScore(c);
     return `
       <button class="sample-card" onclick="openCase('${escHtml(c.id)}')">
@@ -4574,6 +4720,7 @@ function stepBatchCase(delta) {
 function renderResultView() {
   const c = currentCase;
   if (!c) return;
+  renderBrowserTips();
   const sc = calcScore(c);
   const editedCount = (c.items || []).filter(i => i.edited).length;
 
@@ -4621,6 +4768,10 @@ function renderResultView() {
 }
 
 function switchStageImage(mode) {
+  if (mode === 'structured' && !ACCESS_CODE) {
+    requireAccess('输入试用口令，生成可打印电子还原卷', () => switchStageImage('structured'));
+    return;
+  }
   currentStageMode = mode;
   document.querySelectorAll('#stage-view-tabs .u-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.mode === mode);
@@ -4906,6 +5057,10 @@ async function postCaseFeedback(payload) {
 
 async function submitQuickAccurate() {
   if (!currentCase || fbUiState.submitting) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，提交批改反馈', () => submitQuickAccurate());
+    return;
+  }
   const savedName = fbUiState.teacherName || getSavedTeacherName();
   try {
     await postCaseFeedback({
@@ -4928,6 +5083,10 @@ async function submitQuickAccurate() {
 
 function openFeedbackPanel(mode) {
   if (!currentCase) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，反馈批改偏差', () => openFeedbackPanel(mode));
+    return;
+  }
   const fb = currentCase.teacherFeedback || null;
   fbUiState.caseId = currentCase.id;
   fbUiState.mode = mode === 'accurate_note' ? 'accurate_note' : 'issue';
@@ -4997,6 +5156,10 @@ function handleFbNameInput(val) {
 
 async function submitCaseFeedback() {
   if (!currentCase || fbUiState.submitting) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，提交批改反馈', () => submitCaseFeedback());
+    return;
+  }
   const isIssueMode = fbUiState.mode !== 'accurate_note';
   const nameClean = (fbUiState.teacherName || '').trim();
   const commentClean = (fbUiState.comment || '').trim();
@@ -5066,6 +5229,10 @@ function renderQuestionList() {
 async function flipQuestion(qNum) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，体验一键改判并更新红笔图', () => flipQuestion(qNum));
+    return;
+  }
   const nextOk = !item.ok;
   item.ok = nextOk;
   item.edited = true;
@@ -5096,6 +5263,10 @@ async function flipQuestion(qNum) {
 async function updateTeacherNote(qNum, val) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，保存批注并更新红笔图', () => updateTeacherNote(qNum, val));
+    return;
+  }
   item.teacherNote = val.trim();
   try {
     const resp = await fetch(apiUrl(`api/v1/web/cases/${encodeURIComponent(currentCase.id)}/items/${qNum}`), {
@@ -5619,7 +5790,7 @@ function renderMultiStage() {
   `).join('');
 
   const addTile = n < MAX_BATCH_FILES ? `
-    <button type="button" class="multi-thumb-add" onclick="document.getElementById('file-input').click()">
+    <button type="button" class="multi-thumb-add" onclick="triggerFilePick()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"/>
         <line x1="5" y1="12" x2="19" y2="12"/>
@@ -5905,7 +6076,12 @@ const dz = document.getElementById('dropzone');
 });
 dz.addEventListener('drop', e => {
   if (e.dataTransfer.files && e.dataTransfer.files.length) {
-    handleFilePicked(e.dataTransfer.files);
+    const dropped = Array.from(e.dataTransfer.files);
+    if (!ACCESS_CODE) {
+      requireAccess('输入试用口令，开始批改已拖入的作业', () => handleFilePicked(dropped));
+    } else {
+      handleFilePicked(dropped);
+    }
   }
 });
 
@@ -5928,7 +6104,11 @@ function closeLightbox(e) {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+  if (e.key === 'Escape') {
+    document.getElementById('lightbox').classList.remove('open');
+    const gate = document.getElementById('auth-gate');
+    if (gate && !gate.classList.contains('hidden')) dismissAuthGate();
+  }
 });
 
 let toastTimer;
@@ -6298,6 +6478,10 @@ function selectVariantFocusTag(tag) {
 
 async function collectCaseMistakes(qIndices) {
   if (!currentCase) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，继续当前操作', () => collectCaseMistakes(qIndices));
+    return;
+  }
   try {
     const resp = await fetch(apiUrl(`api/v1/web/cases/${encodeURIComponent(currentCase.id)}/collect-mistakes`), {
       method: 'POST',
@@ -6318,6 +6502,10 @@ async function collectCaseMistakes(qIndices) {
 
 async function generateCaseVariants(refresh = false, focusTag = '') {
   if (!currentCase || structuredUiState.loadingVariants) return;
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，继续当前操作', () => generateCaseVariants(refresh, focusTag));
+    return;
+  }
   const caseId = currentCase.id;
   structuredUiState.loadingVariants = true;
   structuredUiState.variantsError = '';
@@ -6352,6 +6540,10 @@ async function generateCaseVariants(refresh = false, focusTag = '') {
 }
 
 async function openPrintableWorksheet(payload) {
+  if (!ACCESS_CODE) {
+    requireAccess('输入试用口令，继续当前操作', () => openPrintableWorksheet(payload));
+    return;
+  }
   try {
     const resp = await fetch(apiUrl('api/v1/web/worksheets/print'), {
       method: 'POST',
@@ -6438,6 +6630,7 @@ function updateMistakesBadgeCount(n) {
 }
 
 async function loadMistakesCount() {
+  if (!ACCESS_CODE) return;
   try {
     const resp = await fetch(apiUrl('api/v1/web/mistakes'), { cache: 'no-store', headers: authHeaders() });
     if (!resp.ok) return;
@@ -6468,6 +6661,25 @@ function toggleMistakeTagFilter(tag) {
 }
 
 async function loadMistakesView() {
+  if (!ACCESS_CODE) {
+    const container = document.getElementById('mistakes-container');
+    const weakStrip = document.getElementById('mistakes-weak-strip');
+    const printBtn = document.getElementById('mistakes-print-btn');
+    if (weakStrip) weakStrip.style.display = 'none';
+    if (printBtn) printBtn.style.display = 'none';
+    if (container) {
+      container.innerHTML = `
+        <div class="history-empty">
+          <div class="history-empty-title">输入试用口令后查看错题本</div>
+          <div class="history-empty-sub">输入试用口令后可同步管理错题本与举一反三练题</div>
+          <div style="margin-top:20px">
+            <button class="btn-primary" onclick="showAuthGate('')">输入试用口令</button>
+          </div>
+        </div>
+      `;
+    }
+    return;
+  }
   mistakesState.loading = true;
   renderMistakesView();
   try {
@@ -6742,11 +6954,15 @@ function printFilteredMistakes() {
   });
 }
 
-async function loadAfterUnlock() {
+async function loadAfterUnlock(preserveView = false) {
   const params = new URLSearchParams(window.location.search);
   const v = params.get('view');
-  resumeJobs(!v);
+  resumeJobs(!preserveView && !v);
   loadMistakesCount();
+  if (preserveView) {
+    await fetchDemos(null);
+    return;
+  }
   await fetchDemos(v === 'result' || v === 'strip' || v === 'compare' || v === 'structured' ? (params.get('case') || 'p7_grammar') : null);
   if (v === 'strip') switchStageImage('strip');
   else if (v === 'compare') switchStageImage('compare');
@@ -6759,8 +6975,12 @@ async function loadAfterUnlock() {
 }
 
 (async function boot() {
+  hydrateStaticAssets();
+  loadLocalHistory();
   loadUserPrefs();
+  renderBrowserTips();
   const params = new URLSearchParams(window.location.search);
+  const v = params.get('view');
   const urlCode = (params.get('code') || '').trim();
   const cand = urlCode || ACCESS_CODE;
   if (cand) {
@@ -6774,13 +6994,22 @@ async function loadAfterUnlock() {
           const clean = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
           window.history.replaceState({}, '', clean);
         }
+        syncAuthUI();
         hideAuthGate();
-        await loadAfterUnlock();
+        await loadAfterUnlock(false);
         return;
       }
     } catch (_) {}
+    ACCESS_CODE = '';
+    localStorage.removeItem('mateby_paper_access_code');
   }
-  showAuthGate('');
+  syncAuthUI();
+  hideAuthGate();
+  await fetchDemos(v === 'result' || v === 'strip' || v === 'compare' ? (params.get('case') || 'p7_grammar') : null);
+  if (v === 'strip') switchStageImage('strip');
+  else if (v === 'compare') switchStageImage('compare');
+  else if (v === 'history') switchTopTab('history');
+  else if (v === 'mistakes') switchTopTab('mistakes');
 })();
 </script>
 </body>
