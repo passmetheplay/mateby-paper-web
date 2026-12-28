@@ -479,17 +479,27 @@
     <h1 class="page-heading">用户与额度管理</h1>
     <p class="page-sub">查看注册用户、独立余量、批改消耗流水，支持手动加次、开通会员、重置密码与封禁</p>
 
-    <div class="admin-stats-4">
+    <div class="stats-row" style="margin-top:16px;margin-bottom:20px">
       <div class="stat-card"><div class="stat-label">总注册用户</div><div class="stat-value" id="u-stat-total">0</div></div>
       <div class="stat-card"><div class="stat-label">今日新增</div><div class="stat-value good" id="u-stat-today">0</div></div>
       <div class="stat-card"><div class="stat-label">Pro 会员</div><div class="stat-value accent" id="u-stat-pro">0</div></div>
       <div class="stat-card"><div class="stat-label">累计消耗次数</div><div class="stat-value" id="u-stat-consumed">0</div></div>
+      <div class="stat-card"><div class="stat-label">今日验证码邮件</div><div class="stat-value" id="u-stat-today-emails">0 / 190</div></div>
+      <div class="stat-card"><div class="stat-label">今日免费批改</div><div class="stat-value" id="u-stat-today-free-grades">0 / 150</div></div>
     </div>
 
     <div class="settings-strip">
       <div class="field-group">
         <label class="field-label" for="set-default-quota">新用户默认赠送次数</label>
         <input id="set-default-quota" class="field-input" type="number" min="0" max="100" style="width:120px" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="set-daily-email-cap">每日全站邮件上限</label>
+        <input id="set-daily-email-cap" class="field-input" type="number" min="0" max="10000" style="width:120px" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="set-daily-free-grade-cap">每日免费批改上限</label>
+        <input id="set-daily-free-grade-cap" class="field-input" type="number" min="0" max="10000" style="width:120px" />
       </div>
       <div class="field-group" style="flex:1;min-width:240px">
         <label class="field-label" for="set-contact-guide">充值弹窗联系引导文案</label>
@@ -923,8 +933,24 @@ async function loadAdminUsers() {
   document.getElementById('u-stat-today').textContent = st.today_users ?? 0;
   document.getElementById('u-stat-pro').textContent = st.pro_users ?? 0;
   document.getElementById('u-stat-consumed').textContent = st.total_consumed ?? 0;
+  const emailCap = d.settings ? (d.settings.daily_email_cap ?? 190) : 190;
+  const freeCap = d.settings ? (d.settings.daily_free_grade_cap ?? 150) : 150;
+  const todayEmails = st.today_emails_sent ?? 0;
+  const todayFreeGrades = st.today_free_grades ?? 0;
+  const emailEl = document.getElementById('u-stat-today-emails');
+  if (emailEl) {
+    emailEl.textContent = `${todayEmails} / ${emailCap}`;
+    emailEl.classList.toggle('accent', emailCap > 0 && todayEmails >= Math.ceil(emailCap * 0.85));
+  }
+  const freeGradeEl = document.getElementById('u-stat-today-free-grades');
+  if (freeGradeEl) {
+    freeGradeEl.textContent = `${todayFreeGrades} / ${freeCap}`;
+    freeGradeEl.classList.toggle('accent', freeCap > 0 && todayFreeGrades >= Math.ceil(freeCap * 0.85));
+  }
   if (d.settings) {
     document.getElementById('set-default-quota').value = d.settings.default_free_quota ?? 3;
+    document.getElementById('set-daily-email-cap').value = emailCap;
+    document.getElementById('set-daily-free-grade-cap').value = freeCap;
     document.getElementById('set-contact-guide').value = d.settings.contact_guide_text || '';
   }
   ADMIN_USERS = d.users || [];
@@ -963,11 +989,13 @@ async function loadAdminUsers() {
 
 async function saveAdminSettings() {
   const default_free_quota = Number(document.getElementById('set-default-quota').value);
+  const daily_email_cap = Number(document.getElementById('set-daily-email-cap').value);
+  const daily_free_grade_cap = Number(document.getElementById('set-daily-free-grade-cap').value);
   const contact_guide_text = document.getElementById('set-contact-guide').value.trim();
   const r = await fetch(apiUrl('api/v1/web/admin/settings'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
-    body: JSON.stringify({ default_free_quota, contact_guide_text }),
+    body: JSON.stringify({ default_free_quota, daily_email_cap, daily_free_grade_cap, contact_guide_text }),
   });
   if (r.ok) {
     alert('全局设置已保存');

@@ -5131,6 +5131,26 @@ async function handleLoginSubmit(e) {
   }
 }
 
+function getOrCreateClientDeviceId() {
+  const key = 'mateby_paper_device_id';
+  try {
+    const existing = (localStorage.getItem(key) || '').trim();
+    if (/^[A-Za-z0-9_-]{16,64}$/.test(existing)) return existing;
+    let id = '';
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    } else {
+      id = `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`.slice(0, 32);
+    }
+    localStorage.setItem(key, id);
+    return id;
+  } catch (_) {
+    return '';
+  }
+}
+
 async function handleRegisterSubmit(e) {
   e.preventDefault();
   const idVal = document.getElementById('reg-id-input').value.trim();
@@ -5159,9 +5179,13 @@ async function handleRegisterSubmit(e) {
     const payload = EMAIL_VERIFICATION_ENABLED
       ? { login_id: idVal, password: pwdVal, email_code: emailCodeVal }
       : { login_id: idVal, password: pwdVal, captcha_id: CURRENT_CAPTCHA_ID, captcha_code: capVal };
+    const regHeaders = { 'Content-Type': 'application/json' };
+    const devId = getOrCreateClientDeviceId();
+    if (devId) regHeaders['X-Mateby-Device'] = devId;
     const resp = await fetch(apiUrl('api/v1/web/auth/register'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: regHeaders,
       body: JSON.stringify(payload),
     });
     const data = await resp.json().catch(() => ({}));
@@ -5185,7 +5209,13 @@ async function handleRegisterSubmit(e) {
     syncAuthUI();
     renderBrowserTips();
     hideAuthGate();
-    showToast(`注册成功，已赠送 ${ACCOUNT ? ACCOUNT.free_quota_total : DEFAULT_FREE_QUOTA} 次免费批改`);
+    if (data.gift_skipped_reason === 'already_claimed') {
+      showToast('注册成功（当前设备或邮箱已领取过免费体验额度，输入兑换码即可充值使用）');
+    } else if (ACCOUNT && ACCOUNT.free_quota_total > 0) {
+      showToast(`注册成功，已赠送 ${ACCOUNT.free_quota_total} 次免费批改`);
+    } else {
+      showToast('注册成功');
+    }
     const action = pendingAuthAction;
     pendingAuthAction = null;
     await loadAfterUnlock(Boolean(action));
@@ -6435,6 +6465,7 @@ async function submitPaper(files, item = null) {
       finishJob(job, null, err.message);
       if (err.status === 401) lockWorkbench();
       if (err.status === 402) openQuotaModal(err.message);
+      if (err.status === 429) showToast(err.message);
       return;
     }
     job.failures = 1; // The server may have accepted the file before the connection broke.
