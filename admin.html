@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>码特精批 · 后台案例数据管理</title>
+<style>
+  :root {
+    --canvas: #F7F4EE;
+    --surface: #FFFFFF;
+    --surface-subtle: #EFE9DF;
+    --border: rgba(31, 27, 22, 0.09);
+    --border-strong: rgba(31, 27, 22, 0.18);
+    --ink-primary: #1F1B16;
+    --ink-secondary: #5E554A;
+    --ink-muted: #7B7266;
+    --brand-fill: #1F1B16;
+    --brand-fill-hover: #332D26;
+    --brand-text: #1F1B16;
+    --vermilion: #C83226;
+    --vermilion-soft: rgba(200, 50, 38, 0.08);
+    --success: #16794B;
+    --success-soft: rgba(22, 121, 75, 0.09);
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  button, input { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    height: 56px;
+  }
+  .topbar-inner {
+    max-width: 1360px; height: 100%; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 600; color: var(--ink-primary);
+  }
+  .brand-sub { font-size: 13px; font-weight: 400; color: var(--ink-muted); }
+  .top-nav {
+    display: flex; align-items: center; gap: 20px; height: 100%; margin-left: 16px;
+  }
+  .top-nav-btn {
+    position: relative; height: 100%; padding: 0 2px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 500; color: var(--ink-secondary); white-space: nowrap;
+  }
+  .top-nav-btn:hover { color: var(--ink-primary); }
+  .top-nav-btn.active { color: var(--ink-primary); font-weight: 600; }
+  .top-nav-btn.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 2px; background: var(--vermilion);
+  }
+  .top-nav-count {
+    font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted);
+  }
+  .top-left { display: flex; align-items: center; height: 100%; min-width: 0; }
+  .top-actions { display: flex; align-items: center; gap: 12px; }
+  .view-section.hidden { display: none; }
+  .evo-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .evo-frame {
+    width: 100%; min-height: 900px; border: none; display: block; background: transparent;
+  }
+  .evo-zoom-mask {
+    position: fixed; inset: 0; z-index: 150; background: rgba(15, 23, 42, 0.84);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .evo-zoom-mask.open { display: flex; }
+  .evo-zoom-inner {
+    max-width: 1040px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .evo-zoom-bar {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    color: #F8FAFC; font-size: 13px;
+  }
+  .evo-zoom-inner img {
+    max-width: 100%; max-height: 82vh; border-radius: 10px; background: #FFFFFF; object-fit: contain;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 40px; padding: 0 18px; border-radius: 10px;
+    background: var(--brand-fill); color: #FDFBF7; font-size: 13px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: var(--brand-fill-hover); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 40px; padding: 0 14px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    font-size: 13px; font-weight: 500; color: var(--ink-primary); white-space: nowrap;
+  }
+  .btn-secondary:hover { background: var(--surface-subtle); }
+  .btn-danger-text { font-size: 12px; color: var(--vermilion); padding: 4px 8px; border-radius: 6px; }
+  .btn-danger-text:hover { background: var(--vermilion-soft); }
+
+  .shell { max-width: 1360px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-heading { font-size: 24px; font-weight: 600; color: var(--ink-primary); }
+  .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-secondary); }
+
+  .stats-row {
+    margin-top: 20px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+  .stat-value {
+    margin-top: 6px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 26px; font-weight: 700; color: var(--ink-primary); line-height: 1.1;
+  }
+  .stat-value.accent { color: var(--vermilion); }
+  .stat-value.good { color: var(--success); }
+
+  .tabs-bar {
+    margin-top: 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .underline-tabs {
+    display: flex; align-items: center; gap: 20px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .underline-tabs::-webkit-scrollbar { display: none; }
+  .tabs-note {
+    font-size: 12px; color: var(--ink-muted); white-space: nowrap; flex-shrink: 0;
+  }
+  .u-tab {
+    position: relative; padding: 10px 2px; min-height: 44px;
+    font-size: 14px; font-weight: 500; color: var(--ink-secondary); white-space: nowrap;
+  }
+  .u-tab.active { color: var(--brand-text); font-weight: 600; }
+  .u-tab.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 2px; background: var(--vermilion);
+  }
+
+  .case-grid {
+    margin-top: 20px; display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;
+  }
+  .case-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+  }
+  .case-card:hover { border-color: var(--border-strong); }
+  .case-img {
+    aspect-ratio: 4 / 3; background: #FAF9F6; border-bottom: 1px solid var(--border); overflow: hidden;
+  }
+  .case-img img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+  .case-body { padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .case-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .case-meta { font-size: 12px; color: var(--ink-muted); }
+  .case-score { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--vermilion); }
+  .case-title { font-size: 15px; font-weight: 600; color: var(--ink-primary); }
+  .case-sum { font-size: 13px; color: var(--ink-secondary); }
+  .case-foot {
+    margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-muted);
+  }
+  .edited-pill {
+    color: var(--vermilion); background: var(--vermilion-soft);
+    padding: 2px 8px; border-radius: 4px; font-weight: 500;
+  }
+  .override-pill {
+    color: var(--ink-primary); background: rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    padding: 1px 8px; border-radius: 4px; font-weight: 500;
+  }
+  .fb-card-block {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+  }
+  .fb-meta-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
+    color: var(--ink-secondary);
+  }
+  .fb-badge-issue {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--vermilion); background: var(--vermilion-soft);
+    padding: 2px 8px; border-radius: 4px; font-weight: 500;
+  }
+  .fb-badge-ok {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--success); background: var(--success-soft);
+    padding: 2px 8px; border-radius: 4px; font-weight: 500;
+  }
+  .fb-qs { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-primary); font-weight: 500; }
+  .fb-sep { color: var(--border-strong); }
+  .fb-comment { color: var(--ink-primary); line-height: 1.5; }
+  .fb-author { color: var(--ink-muted); font-size: 11px; }
+
+  .modal-fb-box {
+    margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+  }
+
+  /* Detail Drawer / Modal */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 1180px; max-height: 90vh;
+    background: var(--surface); border-radius: 16px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .modal-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .modal-body {
+    padding: 20px; overflow-y: auto;
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr); gap: 20px;
+  }
+  .modal-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+  .q-item {
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .q-item:last-child { border-bottom: none; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-ok { background: var(--success); }
+  .dot-no { background: var(--vermilion); }
+
+  /* Admin Auth Gate */
+  .auth-gate {
+    position: fixed; inset: 0; z-index: 200; background: var(--canvas);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .auth-gate.hidden { display: none; }
+  .auth-card {
+    width: 100%; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px;
+  }
+  .auth-title { margin-top: 16px; font-size: 20px; font-weight: 600; }
+  .auth-sub { margin-top: 4px; font-size: 13px; color: var(--ink-secondary); }
+  .auth-form { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .auth-input {
+    height: 44px; padding: 0 14px; border: 1px solid var(--border-strong);
+    border-radius: 10px; font-size: 15px;
+  }
+  .auth-error { font-size: 12px; color: var(--vermilion); min-height: 18px; }
+
+  @media (max-width: 1100px) {
+    .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .case-grid, .modal-body { grid-template-columns: 1fr; }
+    .tabs-bar { flex-direction: column; align-items: flex-start; gap: 6px; border-bottom: none; }
+    .underline-tabs { width: 100%; border-bottom: 1px solid var(--border); }
+    .topbar { height: auto; }
+    .topbar-inner { flex-wrap: wrap; padding: 8px 16px; gap: 8px; }
+    .top-left { width: 100%; justify-content: space-between; }
+    .top-nav { height: 40px; margin-left: 0; gap: 16px; }
+    .top-actions { width: 100%; justify-content: flex-end; padding-bottom: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="top-left">
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C83226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          <path d="m15 5 4 4"/>
+        </svg>
+        <span>码特精批</span>
+        <span class="brand-sub">/ 后台管理</span>
+      </div>
+
+    </div>
+    <div class="top-actions">
+      <button class="btn-secondary" id="btn-refresh" onclick="loadAdminCases()">刷新数据</button>
+      <button class="btn-primary" id="btn-export" onclick="exportAllJson()">导出全部 JSON</button>
+      <button class="btn-secondary" onclick="logoutAdmin()">退出</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <section id="view-cases" class="view-section">
+  <h1 class="page-heading">后台自动收录案例库</h1>
+  <p class="page-sub">静默收集所有老师真实上传的原卷、红笔结果、人工改判与每一条批改反馈建议</p>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">累计收集真实卷面</div>
+      <div class="stat-value" id="stat-total">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">含老师人工改判卷面</div>
+      <div class="stat-value" id="stat-edited">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">累计人工改判明细条数</div>
+      <div class="stat-value" id="stat-events">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">老师确认准确</div>
+      <div class="stat-value good" id="stat-fb-ok">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">反馈有偏差</div>
+      <div class="stat-value accent" id="stat-fb-issue">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">实测认可率</div>
+      <div class="stat-value" id="stat-fb-rate">--</div>
+    </div>
+  </div>
+
+  <div class="tabs-bar">
+    <div class="underline-tabs" id="admin-tabs">
+      <button class="u-tab active" data-cat="all" onclick="setFilter('all')">全部收录</button>
+      <button class="u-tab" data-cat="issue" onclick="setFilter('issue')" id="tab-issue">有偏差 · 含建议</button>
+      <button class="u-tab" data-cat="accurate" onclick="setFilter('accurate')">老师确认准</button>
+      <button class="u-tab" data-cat="edited" onclick="setFilter('edited')">含老师改判</button>
+      <button class="u-tab" data-cat="grammar" onclick="setFilter('grammar')">语法填空</button>
+      <button class="u-tab" data-cat="choice" onclick="setFilter('choice')">阅读完形</button>
+      <button class="u-tab" data-cat="essay" onclick="setFilter('essay')">英语作文</button>
+      <button class="u-tab" data-cat="math" onclick="setFilter('math')">数学物理</button>
+    </div>
+    <div class="tabs-note" id="fb-rate-note">暂无老师评价</div>
+  </div>
+
+  <div class="case-grid" id="case-grid"></div>
+  </section>
+
+</main>
+
+<!-- Detail Modal -->
+<div class="modal-mask" id="detail-modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div style="font-weight:600;font-size:16px" id="m-title">案例详情</div>
+        <div style="font-size:12px;color:var(--ink-muted)" id="m-meta"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-secondary" onclick="switchModalImg('graded')">红笔卷</button>
+        <button class="btn-secondary" onclick="switchModalImg('orig')">原图</button>
+        <button class="btn-secondary" onclick="switchModalImg('strip')">手写放大</button>
+        <button class="btn-danger-text" onclick="deleteActiveCase()">删除记录</button>
+        <button class="btn-secondary" onclick="closeModal()">关闭</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div><img id="m-img" class="modal-img" src="" alt="案例图" /></div>
+      <div id="m-items"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Auth Gate -->
+<div class="auth-gate" id="auth-gate">
+  <div class="auth-card">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C83226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+        <path d="m15 5 4 4"/>
+      </svg>
+      <span>码特精批 · 后台管理</span>
+    </div>
+    <h1 class="auth-title">管理员身份验证</h1>
+    <p class="auth-sub">仅限项目负责人查看后台自动收集的作业案例数据</p>
+    <form class="auth-form" onsubmit="handleAdminLogin(event)">
+      <input id="admin-code-input" class="auth-input" type="password" placeholder="请输入管理员口令" required />
+      <div class="auth-error" id="admin-error"></div>
+      <button class="btn-primary" type="submit" style="width:100%;height:44px">进入后台案例库</button>
+    </form>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+const API_ORIGIN = String((window.MATEBY_PAPER_CONFIG && window.MATEBY_PAPER_CONFIG.apiOrigin) || '').trim().replace(/\/+$/, '');
+function apiUrl(path) {
+  const clean = String(path || '').replace(/^\/+/, '');
+  return API_ORIGIN ? `${API_ORIGIN}/${clean}` : clean;
+}
+function mediaUrl(u) {
+  if (!u) return '';
+  const s = String(u).trim();
+  if (/^(https?:|data:|blob:)/i.test(s)) return s;
+  const clean = s.replace(/^\/+/, '');
+  if (clean.startsWith('files/')) {
+    return API_ORIGIN ? `${API_ORIGIN}/${clean}` : clean;
+  }
+  return s;
+}
+let ADMIN_CODE = localStorage.getItem('mateby_paper_admin_code') || '';
+let ALL_CASES = [];
+let CUR_FILTER = 'all';
+let ACTIVE_CASE = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function logoutAdmin() {
+  localStorage.removeItem('mateby_paper_admin_code');
+  ADMIN_CODE = '';
+  fetch(apiUrl('api/v1/web/admin/logout'), { method: 'POST' }).catch(() => {});
+  document.getElementById('admin-code-input').value = '';
+  document.getElementById('auth-gate').classList.remove('hidden');
+}
+
+async function handleAdminLogin(e) {
+  e.preventDefault();
+  const val = document.getElementById('admin-code-input').value.trim();
+  const err = document.getElementById('admin-error');
+  err.textContent = '';
+  const r = await fetch(apiUrl('api/v1/web/admin/verify'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: val }),
+  });
+  if (!r.ok) {
+    err.textContent = '管理员口令不正确';
+    return;
+  }
+  ADMIN_CODE = val;
+  localStorage.setItem('mateby_paper_admin_code', val);
+  document.getElementById('auth-gate').classList.add('hidden');
+  loadAdminCases();
+}
+
+async function loadAdminCases() {
+  const r = await fetch(apiUrl('api/v1/web/admin/cases'), {
+    cache: 'no-store',
+    headers: { 'X-Admin-Code': ADMIN_CODE },
+  });
+  if (r.status === 401) {
+    logoutAdmin();
+    return;
+  }
+  const d = await r.json();
+  const st = d.stats || {};
+  document.getElementById('stat-total').textContent = st.total_real_cases ?? 0;
+  document.getElementById('stat-edited').textContent = st.edited_real_cases ?? 0;
+  document.getElementById('stat-events').textContent = st.total_override_events ?? 0;
+  document.getElementById('stat-fb-ok').textContent = st.feedback_accurate_cases ?? 0;
+  document.getElementById('stat-fb-issue').textContent = st.feedback_issue_cases ?? 0;
+  document.getElementById('stat-fb-rate').textContent = st.approval_rate == null ? '--' : `${st.approval_rate}%`;
+  const fbTotal = st.feedback_total_cases || 0;
+  document.getElementById('fb-rate-note').textContent = fbTotal > 0 ? `实测认可率按已评价的 ${fbTotal} 份卷面计算` : '暂无老师评价';
+  ALL_CASES = d.cases || [];
+  const issueOrNoteCount = ALL_CASES.filter(c => {
+    const fb = c.teacherFeedback;
+    return fb && (fb.verdict === 'issue' || (fb.comment && fb.comment.trim()));
+  }).length;
+  const tabIssue = document.getElementById('tab-issue');
+  if (tabIssue) {
+    tabIssue.textContent = issueOrNoteCount > 0 ? `有偏差 · 含建议 (${issueOrNoteCount})` : '有偏差 · 含建议';
+  }
+  renderGrid();
+}
+
+function setFilter(cat) {
+  CUR_FILTER = cat;
+  document.querySelectorAll('#admin-tabs .u-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderGrid();
+}
+
+function renderFeedbackSnippet(fb) {
+  if (!fb || !fb.verdict) return '';
+  const isIssue = fb.verdict === 'issue';
+  const qs = Array.isArray(fb.wrongQs) ? fb.wrongQs : [];
+  const tags = Array.isArray(fb.tags) ? fb.tags : [];
+  const comment = (fb.comment || '').trim();
+  const authorBits = [fb.teacherName, fb.updatedTime].filter(Boolean).join(' · ');
+  return `
+    <div class="fb-card-block">
+      <div class="fb-meta-row">
+        <span class="${isIssue ? 'fb-badge-issue' : 'fb-badge-ok'}">${isIssue ? '• 反馈AI有偏差' : '✓ 批得准'}</span>
+        ${qs.length ? `<span class="fb-qs">第 ${esc(qs.join(' · '))} 题</span>` : ''}
+        ${qs.length && tags.length ? `<span class="fb-sep">|</span>` : ''}
+        ${tags.length ? `<span>${esc(tags.join('、'))}</span>` : ''}
+      </div>
+      ${comment ? `<div class="fb-comment">${esc(comment)}</div>` : ''}
+      ${authorBits ? `<div class="fb-author">${esc(authorBits)}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderGrid() {
+  const list = ALL_CASES.filter(c => {
+    const fb = c.teacherFeedback;
+    if (CUR_FILTER === 'all') return true;
+    if (CUR_FILTER === 'issue') return !!(fb && (fb.verdict === 'issue' || (fb.comment && fb.comment.trim())));
+    if (CUR_FILTER === 'accurate') return !!(fb && fb.verdict === 'accurate');
+    if (CUR_FILTER === 'edited') return (c.items || []).some(i => i.edited);
+    if (CUR_FILTER === 'math') return ['math', 'physics', 'chemistry', 'science'].includes(c.category) || ['math', 'physics', 'chemistry', 'science'].includes(c.detected_kind);
+    return c.category === CUR_FILTER || c.detected_kind === CUR_FILTER;
+  });
+  const grid = document.getElementById('case-grid');
+  if (!list.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:56px 20px;text-align:center;color:var(--ink-muted)">当前筛选下暂无收录案例</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(c => {
+    const editedN = (c.items || []).filter(i => i.edited).length;
+    return `
+      <article class="case-card" onclick="openDetail('${esc(c.id)}')">
+        <div class="case-img"><img src="${esc(mediaUrl(c.graded))}" alt="${esc(c.title)}" loading="lazy" /></div>
+        <div class="case-body">
+          <div class="case-top">
+            <span class="case-meta">${esc(c.typeLabel)} · ${esc(c.submitter)}</span>
+            <span class="case-score">${c.earned}/${c.maxScore}</span>
+          </div>
+          <div class="case-title">${esc(c.title)}</div>
+          <div class="case-sum">${esc(c.summary)}</div>
+          ${renderFeedbackSnippet(c.teacherFeedback)}
+          <div class="case-foot">
+            <span>${esc(c.time)} · 共 ${(c.items||[]).length} 题</span>
+            ${editedN > 0 ? `<span class="edited-pill">含 ${editedN} 处老师改判</span>` : `<span>未改判</span>`}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function openDetail(id) {
+  const c = ALL_CASES.find(x => x.id === id);
+  if (!c) return;
+  ACTIVE_CASE = c;
+  document.getElementById('m-title').textContent = c.title;
+  document.getElementById('m-meta').textContent = `${c.submitter} · ${c.typeLabel} · ${c.time} · ID: ${c.id}`;
+  document.getElementById('m-img').src = mediaUrl(c.graded);
+  const fb = c.teacherFeedback;
+  const markedSet = new Set((fb && Array.isArray(fb.wrongQs)) ? fb.wrongQs.map(String) : []);
+  const fbHtml = fb && fb.verdict ? `
+    <div class="modal-fb-box">
+      <div style="font-size:12px;font-weight:600;color:var(--ink-muted)">老师批改反馈</div>
+      <div class="fb-meta-row">
+        <span class="${fb.verdict === 'issue' ? 'fb-badge-issue' : 'fb-badge-ok'}">${fb.verdict === 'issue' ? '• 反馈AI有偏差' : '✓ 老师确认批得准'}</span>
+        ${(fb.wrongQs || []).length ? `<span class="fb-qs">反馈AI有误题号：${esc(fb.wrongQs.join(' · '))}</span>` : ''}
+        ${(fb.tags || []).length ? `<span>偏差类型：${esc(fb.tags.join('、'))}</span>` : ''}
+      </div>
+      ${fb.comment ? `<div class="fb-comment">建议说明：${esc(fb.comment)}</div>` : ''}
+      ${(fb.teacherName || fb.updatedTime) ? `<div class="fb-author">${esc([fb.teacherName, fb.updatedTime].filter(Boolean).join(' · '))}</div>` : ''}
+    </div>
+  ` : '';
+  document.getElementById('m-items').innerHTML = fbHtml + (c.items || []).map(it => {
+    const qKey = String(it.label || it.q);
+    const isMarked = markedSet.has(qKey) || markedSet.has(String(it.q));
+    const overrideLabel = it.ok ? 'AI原判错 → 老师改对' : 'AI原判对 → 老师改错';
+    const noteLines = [];
+    if (it.teacherNote) {
+      noteLines.push(`<div style="margin-top:4px;color:var(--ink-primary);font-size:12px">老师批注：${esc(it.teacherNote)}</div>`);
+    }
+    if (it.note) {
+      const prefix = it.edited ? 'AI原判理由（已被推翻）：' : '';
+      noteLines.push(`<div style="margin-top:3px;color:var(--ink-muted);font-size:12px">${esc(prefix + it.note)}</div>`);
+    }
+    return `
+    <div class="q-item">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">
+        <span class="mono" style="color:var(--ink-muted)">${esc(it.label || it.q)}.</span>
+        <span class="dot ${it.ok ? 'dot-ok' : 'dot-no'}" style="margin-right:0"></span>
+        <strong>${esc(it.stu)}</strong>
+        ${it.ok ? '' : `<span style="color:var(--success)">→ ${esc(it.ans)}</span>`}
+        ${it.edited ? `<span class="override-pill" style="font-size:11px">${overrideLabel}</span>` : ''}
+        ${isMarked ? `<span class="edited-pill" style="font-size:11px">反馈AI判错</span>` : ''}
+      </div>
+      ${noteLines.join('')}
+    </div>
+  `;
+  }).join('');
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function switchModalImg(mode) {
+  if (!ACTIVE_CASE) return;
+  document.getElementById('m-img').src = mediaUrl(mode === 'orig' ? ACTIVE_CASE.orig : (mode === 'strip' ? (ACTIVE_CASE.strip || ACTIVE_CASE.orig) : ACTIVE_CASE.graded));
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+}
+
+async function deleteActiveCase() {
+  if (!ACTIVE_CASE || !confirm('确定永久删除该条收录案例？')) return;
+  const r = await fetch(apiUrl(`api/v1/web/admin/cases/${encodeURIComponent(ACTIVE_CASE.id)}`), {
+    method: 'DELETE',
+    headers: { 'X-Admin-Code': ADMIN_CODE },
+  });
+  if (r.ok) {
+    closeModal();
+    loadAdminCases();
+  }
+}
+
+async function exportAllJson() {
+  const r = await fetch(apiUrl('api/v1/web/admin/export'), {
+    cache: 'no-store',
+    headers: { 'X-Admin-Code': ADMIN_CODE },
+  });
+  if (!r.ok) {
+    alert('导出失败，请重新登录后台');
+    return;
+  }
+  const blob = await r.blob();
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objUrl;
+  a.download = `mateby_paper_cases_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+(async function boot() {
+  const params = new URLSearchParams(window.location.search);
+  const cand = (params.get('code') || '').trim() || ADMIN_CODE;
+  if (cand) {
+    const r = await fetch(apiUrl('api/v1/web/admin/verify'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: cand }),
+    });
+    if (r.ok) {
+      ADMIN_CODE = cand;
+      localStorage.setItem('mateby_paper_admin_code', cand);
+      if (params.get('code')) {
+        params.delete('code');
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      }
+      document.getElementById('auth-gate').classList.add('hidden');
+      loadAdminCases();
+      return;
+    }
+  }
+  document.getElementById('auth-gate').classList.remove('hidden');
+})();
+</script>
+</body>
+</html>
