@@ -279,6 +279,122 @@
     .top-nav { height: 40px; margin-left: 0; gap: 16px; }
     .top-actions { width: 100%; justify-content: flex-end; padding-bottom: 4px; }
   }
+
+  /* ---- Admin View Switcher, Users Table & Redeem Codes ---- */
+  .admin-nav { display: flex; gap: 4px; margin-left: 16px; }
+  .admin-nav-btn {
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .admin-nav-btn:hover { color: var(--ink-primary); background: rgba(31, 27, 22, 0.05); }
+  .admin-nav-btn.active { color: var(--ink-primary); background: var(--surface-pure); font-weight: 600; box-shadow: 0 1px 2px rgba(31, 27, 22, 0.08); }
+  .view-section.hidden { display: none; }
+  .settings-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    background: var(--surface-pure);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+  .field-input {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-pure);
+    color: var(--ink-primary);
+    font-size: 13px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface-pure);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .admin-table th, .admin-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .admin-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--canvas);
+  }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .status-pill.ok { background: rgba(22, 121, 75, 0.1); color: #16794B; }
+  .status-pill.pro { background: rgba(200, 50, 38, 0.1); color: #C83226; }
+  .status-pill.off { background: rgba(31, 27, 22, 0.08); color: var(--ink-muted); }
+  .row-actions { display: flex; gap: 6px; align-items: center; }
+  .row-btn {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface-pure);
+    color: var(--ink-primary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .row-btn:hover { border-color: var(--vermilion); color: var(--vermilion); }
+  .generated-box {
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-pure);
+  }
+  .generated-codes {
+    margin-top: 10px;
+    width: 100%;
+    min-height: 92px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--canvas);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 13px;
+    color: var(--ink-primary);
+  }
+  .admin-stats-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .user-modal-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  @media (max-width: 760px) {
+    .admin-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-nav { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
@@ -294,10 +410,14 @@
         <span>码特精批</span>
         <span class="brand-sub">/ 后台管理</span>
       </div>
-
+      <nav class="admin-nav" aria-label="后台导航">
+        <button type="button" class="admin-nav-btn active" id="nav-cases" onclick="switchAdminView('cases')">案例库</button>
+        <button type="button" class="admin-nav-btn" id="nav-users" onclick="switchAdminView('users')">用户与额度</button>
+        <button type="button" class="admin-nav-btn" id="nav-codes" onclick="switchAdminView('codes')">兑换码管理</button>
+      </nav>
     </div>
     <div class="top-actions">
-      <button class="btn-secondary" id="btn-refresh" onclick="loadAdminCases()">刷新数据</button>
+      <button class="btn-secondary" id="btn-refresh" onclick="refreshActiveAdminView()">刷新数据</button>
       <button class="btn-primary" id="btn-export" onclick="exportAllJson()">导出全部 JSON</button>
       <button class="btn-secondary" onclick="logoutAdmin()">退出</button>
     </div>
@@ -353,7 +473,128 @@
   <div class="case-grid" id="case-grid"></div>
   </section>
 
+  <!-- ==================== VIEW: USERS & QUOTAS ==================== -->
+  <section id="view-users" class="view-section hidden">
+    <h1 class="page-heading">用户与额度管理</h1>
+    <p class="page-sub">查看注册用户、独立余量、批改消耗流水，支持手动加次、开通会员、重置密码与封禁</p>
+
+    <div class="admin-stats-4">
+      <div class="stat-card"><div class="stat-label">总注册用户</div><div class="stat-value" id="u-stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">今日新增</div><div class="stat-value good" id="u-stat-today">0</div></div>
+      <div class="stat-card"><div class="stat-label">Pro 会员</div><div class="stat-value accent" id="u-stat-pro">0</div></div>
+      <div class="stat-card"><div class="stat-label">累计消耗次数</div><div class="stat-value" id="u-stat-consumed">0</div></div>
+    </div>
+
+    <div class="settings-strip">
+      <div class="field-group">
+        <label class="field-label" for="set-default-quota">新用户默认赠送次数</label>
+        <input id="set-default-quota" class="field-input" type="number" min="0" max="100" style="width:120px" />
+      </div>
+      <div class="field-group" style="flex:1;min-width:240px">
+        <label class="field-label" for="set-contact-guide">充值弹窗联系引导文案</label>
+        <input id="set-contact-guide" class="field-input" type="text" maxlength="300" style="width:100%" />
+      </div>
+      <button type="button" class="btn-primary" style="height:36px" onclick="saveAdminSettings()">保存设置</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+      <input id="user-search-input" class="field-input" type="text" placeholder="搜索账号 / 昵称 / 邮箱" style="width:260px" onkeydown="if(event.key==='Enter') loadAdminUsers()" />
+      <button type="button" class="btn-secondary" style="height:36px" onclick="loadAdminUsers()">搜索</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>账号</th>
+            <th>昵称</th>
+            <th>状态 / 身份</th>
+            <th>免费剩余</th>
+            <th>充值剩余</th>
+            <th>已批份数</th>
+            <th>注册 IP</th>
+            <th>注册时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: REDEEM CODES ==================== -->
+  <section id="view-codes" class="view-section hidden">
+    <h1 class="page-heading">兑换码管理</h1>
+    <p class="page-sub">批量生成一次性次数码或会员天数码，收款后发给用户粘贴即充即用</p>
+
+    <div class="settings-strip">
+      <div class="field-group">
+        <label class="field-label" for="gen-count">生成数量</label>
+        <input id="gen-count" class="field-input" type="number" min="1" max="100" value="10" style="width:90px" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="gen-type">奖励类型</label>
+        <select id="gen-type" class="field-input" style="width:120px">
+          <option value="credits">加批改次数</option>
+          <option value="pro_days">Pro 会员天数</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="gen-val">面值（次 / 天）</label>
+        <input id="gen-val" class="field-input" type="number" min="1" max="10000" value="10" style="width:100px" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="gen-max">单码可用人数</label>
+        <input id="gen-max" class="field-input" type="number" min="1" max="1000" value="1" style="width:100px" />
+      </div>
+      <div class="field-group" style="flex:1;min-width:160px">
+        <label class="field-label" for="gen-note">批次备注</label>
+        <input id="gen-note" class="field-input" type="text" placeholder="如：9.9元10次体验包" style="width:100%" />
+      </div>
+      <button type="button" class="btn-primary" style="height:36px" onclick="generateRedeemCodes()">批量生成</button>
+    </div>
+
+    <div id="generated-codes-box" class="generated-box" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <strong style="font-size:14px">本次生成兑换码</strong>
+        <button type="button" class="btn-secondary" style="height:30px;padding:0 12px" onclick="copyGeneratedCodes()">一键复制全部</button>
+      </div>
+      <textarea id="generated-codes-text" class="generated-codes" readonly></textarea>
+    </div>
+
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>兑换码</th>
+            <th>奖励内容</th>
+            <th>已用 / 上限</th>
+            <th>批次备注</th>
+            <th>状态</th>
+            <th>创建时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="codes-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
 </main>
+
+<!-- User Adjust / Ledger Modal -->
+<div class="modal-mask" id="user-modal" onclick="if(event.target===this) closeUserModal()">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-head">
+      <div>
+        <div style="font-weight:600;font-size:16px" id="um-title">管理用户</div>
+        <div style="font-size:12px;color:var(--ink-muted)" id="um-sub"></div>
+      </div>
+      <button class="btn-secondary" onclick="closeUserModal()">关闭</button>
+    </div>
+    <div class="user-modal-body" id="um-body"></div>
+  </div>
+</div>
 
 <!-- Detail Modal -->
 <div class="modal-mask" id="detail-modal" onclick="if(event.target===this) closeModal()">
@@ -638,8 +879,273 @@ async function exportAllJson() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape') {
+    closeModal();
+    closeUserModal();
+  }
 });
+
+let ACTIVE_ADMIN_VIEW = 'cases';
+let ADMIN_USERS = [];
+
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(Number(ts) * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function switchAdminView(view) {
+  ACTIVE_ADMIN_VIEW = view;
+  ['cases', 'users', 'codes'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+    document.getElementById(`nav-${v}`).classList.toggle('active', v === view);
+  });
+  document.getElementById('btn-export').style.display = view === 'cases' ? '' : 'none';
+  if (view === 'users') loadAdminUsers();
+  else if (view === 'codes') loadRedeemCodes();
+  else loadAdminCases();
+}
+
+function refreshActiveAdminView() {
+  switchAdminView(ACTIVE_ADMIN_VIEW);
+}
+
+async function loadAdminUsers() {
+  const q = (document.getElementById('user-search-input')?.value || '').trim();
+  const url = apiUrl('api/v1/web/admin/users' + (q ? `?q=${encodeURIComponent(q)}` : ''));
+  const r = await fetch(url, { cache: 'no-store', headers: { 'X-Admin-Code': ADMIN_CODE } });
+  if (r.status === 401) { logoutAdmin(); return; }
+  const d = await r.json();
+  const st = d.stats || {};
+  document.getElementById('u-stat-total').textContent = st.total_users ?? 0;
+  document.getElementById('u-stat-today').textContent = st.today_users ?? 0;
+  document.getElementById('u-stat-pro').textContent = st.pro_users ?? 0;
+  document.getElementById('u-stat-consumed').textContent = st.total_consumed ?? 0;
+  if (d.settings) {
+    document.getElementById('set-default-quota').value = d.settings.default_free_quota ?? 3;
+    document.getElementById('set-contact-guide').value = d.settings.contact_guide_text || '';
+  }
+  ADMIN_USERS = d.users || [];
+  const tbody = document.getElementById('users-tbody');
+  if (!ADMIN_USERS.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--ink-muted);padding:32px">暂无注册用户</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ADMIN_USERS.map(u => {
+    const badges = [];
+    if (u.status === 'disabled') badges.push('<span class="status-pill off">已禁用</span>');
+    else if (u.is_pro) badges.push('<span class="status-pill pro">Pro 会员</span>');
+    else badges.push('<span class="status-pill ok">正常</span>');
+    return `
+      <tr>
+        <td class="mono">${esc(u.login_id)}</td>
+        <td>${esc(u.display_name || '-')}</td>
+        <td>${badges.join(' ')}</td>
+        <td>${u.free_quota_remaining}/${u.free_quota_total}</td>
+        <td>${u.paid_credits}</td>
+        <td>${u.paper_count}</td>
+        <td class="mono">${esc(u.register_ip || '-')}</td>
+        <td class="mono">${fmtTime(u.created_at)}</td>
+        <td>
+          <div class="row-actions">
+            <button type="button" class="row-btn" onclick="openAdjustUserModal('${esc(u.user_id)}')">调额/会员</button>
+            <button type="button" class="row-btn" onclick="openUserLedgerModal('${esc(u.user_id)}')">流水</button>
+            <button type="button" class="row-btn" onclick="openResetPwdModal('${esc(u.user_id)}')">改密</button>
+            <button type="button" class="row-btn" onclick="toggleUserStatus('${esc(u.user_id)}', '${u.status === 'disabled' ? 'active' : 'disabled'}')">${u.status === 'disabled' ? '启用' : '禁用'}</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function saveAdminSettings() {
+  const default_free_quota = Number(document.getElementById('set-default-quota').value);
+  const contact_guide_text = document.getElementById('set-contact-guide').value.trim();
+  const r = await fetch(apiUrl('api/v1/web/admin/settings'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ default_free_quota, contact_guide_text }),
+  });
+  if (r.ok) {
+    alert('全局设置已保存');
+    loadAdminUsers();
+  } else {
+    alert('保存失败');
+  }
+}
+
+function closeUserModal() {
+  document.getElementById('user-modal').classList.remove('open');
+}
+
+function openAdjustUserModal(userId) {
+  const u = ADMIN_USERS.find(x => x.user_id === userId);
+  if (!u) return;
+  document.getElementById('um-title').textContent = `调整额度与会员`;
+  document.getElementById('um-sub').textContent = `${u.login_id}（当前免费剩 ${u.free_quota_remaining} 次 · 充值剩 ${u.paid_credits} 次）`;
+  document.getElementById('um-body').innerHTML = `
+    <div class="field-group">
+      <label class="field-label">增减充值次数（正数增加，负数扣减）</label>
+      <input id="adj-credits" class="field-input" type="number" value="10" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">开通 / 延长 Pro 天数（填 -1 可取消 Pro）</label>
+      <input id="adj-pro-days" class="field-input" type="number" value="0" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">备注</label>
+      <input id="adj-note" class="field-input" type="text" placeholder="如：微信收款 9.9 元手动补发" />
+    </div>
+    <button type="button" class="btn-primary" style="height:38px" onclick="submitUserAdjust('${esc(userId)}')">确认应用</button>
+  `;
+  document.getElementById('user-modal').classList.add('open');
+}
+
+async function submitUserAdjust(userId) {
+  const add_credits = Number(document.getElementById('adj-credits').value || 0);
+  const add_pro_days = Number(document.getElementById('adj-pro-days').value || 0);
+  const note = document.getElementById('adj-note').value.trim();
+  const r = await fetch(apiUrl(`api/v1/web/admin/users/${encodeURIComponent(userId)}/adjust`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ add_credits, add_pro_days, note }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(d.detail || '操作失败'); return; }
+  closeUserModal();
+  loadAdminUsers();
+}
+
+function openResetPwdModal(userId) {
+  const u = ADMIN_USERS.find(x => x.user_id === userId);
+  if (!u) return;
+  document.getElementById('um-title').textContent = '重置用户密码';
+  document.getElementById('um-sub').textContent = `${u.login_id}（重置后旧登录态自动失效）`;
+  document.getElementById('um-body').innerHTML = `
+    <div class="field-group">
+      <label class="field-label">新密码（6–64 位）</label>
+      <input id="adj-new-pwd" class="field-input" type="text" placeholder="请输入新密码" />
+    </div>
+    <button type="button" class="btn-primary" style="height:38px" onclick="submitResetPwd('${esc(userId)}')">确认重置</button>
+  `;
+  document.getElementById('user-modal').classList.add('open');
+}
+
+async function submitResetPwd(userId) {
+  const reset_password = document.getElementById('adj-new-pwd').value;
+  const r = await fetch(apiUrl(`api/v1/web/admin/users/${encodeURIComponent(userId)}/adjust`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ reset_password }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(d.detail || '重置失败'); return; }
+  alert('密码已重置');
+  closeUserModal();
+}
+
+async function toggleUserStatus(userId, status) {
+  if (!confirm(status === 'disabled' ? '确定禁用该账号并踢下线？' : '确定恢复启用该账号？')) return;
+  const r = await fetch(apiUrl(`api/v1/web/admin/users/${encodeURIComponent(userId)}/adjust`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ status }),
+  });
+  if (r.ok) loadAdminUsers();
+}
+
+async function openUserLedgerModal(userId) {
+  const u = ADMIN_USERS.find(x => x.user_id === userId);
+  if (!u) return;
+  const r = await fetch(apiUrl(`api/v1/web/admin/users/${encodeURIComponent(userId)}/ledger`), {
+    cache: 'no-store',
+    headers: { 'X-Admin-Code': ADMIN_CODE },
+  });
+  const d = await r.json();
+  const rows = d.ledger || [];
+  document.getElementById('um-title').textContent = '额度流水明细';
+  document.getElementById('um-sub').textContent = u.login_id;
+  document.getElementById('um-body').innerHTML = rows.length
+    ? rows.map(x => `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <div><div>${esc(x.note || x.reason)}</div><div style="font-size:11px;color:var(--ink-muted)">${fmtTime(x.created_at)} · 余额 ${x.balance_after}</div></div>
+        <strong style="color:${x.delta > 0 ? 'var(--success)' : (x.delta < 0 ? 'var(--vermilion)' : 'var(--ink-primary)')}">${x.delta > 0 ? '+' + x.delta : x.delta}</strong>
+      </div>`).join('')
+    : '<div style="padding:20px 0;text-align:center;color:var(--ink-muted)">暂无流水</div>';
+  document.getElementById('user-modal').classList.add('open');
+}
+
+async function loadRedeemCodes() {
+  const r = await fetch(apiUrl('api/v1/web/admin/redeem-codes'), {
+    cache: 'no-store',
+    headers: { 'X-Admin-Code': ADMIN_CODE },
+  });
+  if (r.status === 401) { logoutAdmin(); return; }
+  const d = await r.json();
+  const codes = d.codes || [];
+  const tbody = document.getElementById('codes-tbody');
+  if (!codes.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);padding:32px">尚未生成兑换码</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = codes.map(c => {
+    const reward = c.reward_type === 'pro_days' ? `Pro ${c.reward_value} 天` : `+${c.reward_value} 次`;
+    const exhausted = c.used_count >= c.max_uses;
+    const stHtml = c.disabled
+      ? '<span class="status-pill off">已停用</span>'
+      : (exhausted ? '<span class="status-pill off">已用完</span>' : '<span class="status-pill ok">可用</span>');
+    return `
+      <tr>
+        <td class="mono"><strong>${esc(c.code)}</strong></td>
+        <td>${reward}</td>
+        <td>${c.used_count} / ${c.max_uses}</td>
+        <td>${esc(c.batch_note || '-')}</td>
+        <td>${stHtml}</td>
+        <td class="mono">${fmtTime(c.created_at)}</td>
+        <td>
+          <div class="row-actions">
+            <button type="button" class="row-btn" onclick="navigator.clipboard.writeText('${esc(c.code)}')">复制</button>
+            <button type="button" class="row-btn" onclick="toggleRedeemCode('${esc(c.code)}', ${!c.disabled})">${c.disabled ? '启用' : '停用'}</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function generateRedeemCodes() {
+  const count = Number(document.getElementById('gen-count').value || 10);
+  const reward_type = document.getElementById('gen-type').value;
+  const reward_value = Number(document.getElementById('gen-val').value || 10);
+  const max_uses = Number(document.getElementById('gen-max').value || 1);
+  const batch_note = document.getElementById('gen-note').value.trim();
+  const r = await fetch(apiUrl('api/v1/web/admin/redeem-codes/generate'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ count, reward_type, reward_value, max_uses, batch_note }),
+  });
+  if (!r.ok) { alert('生成失败'); return; }
+  const d = await r.json();
+  const list = (d.codes || []).map(x => x.code).join('\n');
+  document.getElementById('generated-codes-text').value = list;
+  document.getElementById('generated-codes-box').style.display = 'block';
+  loadRedeemCodes();
+}
+
+function copyGeneratedCodes() {
+  const txt = document.getElementById('generated-codes-text').value;
+  navigator.clipboard.writeText(txt).then(() => alert('已复制全部兑换码'));
+}
+
+async function toggleRedeemCode(code, disabled) {
+  const r = await fetch(apiUrl(`api/v1/web/admin/redeem-codes/${encodeURIComponent(code)}/toggle`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
+    body: JSON.stringify({ disabled }),
+  });
+  if (r.ok) loadRedeemCodes();
+}
 
 (async function boot() {
   const params = new URLSearchParams(window.location.search);

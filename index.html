@@ -3596,6 +3596,143 @@
     .mistake-evidence { width: 100%; max-width: 260px; }
     .mistake-row { padding: 16px; }
   }
+
+  /* ---- Account Tabs, Quota Badge & Redeem Modal ---- */
+  .quota-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface-pure);
+    color: var(--ink-primary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .quota-badge:hover { border-color: var(--vermilion); color: var(--vermilion); }
+  .quota-badge.pro { border-color: rgba(200, 50, 38, 0.35); color: var(--vermilion); background: var(--vermilion-soft); }
+  .quota-badge.empty { border-color: var(--vermilion); color: var(--vermilion); }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    margin-top: 16px;
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .auth-tab {
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .auth-tab.active {
+    background: var(--surface-pure);
+    color: var(--ink-primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+  .captcha-row {
+    display: grid;
+    grid-template-columns: 1fr 120px;
+    gap: 8px;
+    align-items: center;
+  }
+  .captcha-img-btn {
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--canvas);
+    height: 44px;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .captcha-img-btn img {
+    width: 120px;
+    height: 40px;
+    display: block;
+    object-fit: cover;
+  }
+  .quota-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .quota-stat {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--canvas);
+  }
+  .quota-stat-label { font-size: 12px; color: var(--ink-muted); }
+  .quota-stat-val { margin-top: 4px; font-size: 18px; font-weight: 600; color: var(--ink-primary); }
+  .guide-note-box {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--canvas);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+  .ledger-wrap { margin-top: 16px; }
+  .ledger-title { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: 8px; }
+  .ledger-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .ledger-note { color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ledger-delta { font-weight: 600; flex-shrink: 0; }
+  .ledger-delta.plus { color: var(--success); }
+  .ledger-delta.minus { color: var(--vermilion); }
+  .auth-card.wide { max-width: 440px; }
+  .auth-pane { display: none; }
+  .auth-pane.active { display: block; }
+  .auth-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .auth-close-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 13px;
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .auth-close-btn:hover { background: rgba(31, 27, 22, 0.06); color: var(--ink-primary); }
 </style>
 </head>
 <body>
@@ -3625,8 +3762,9 @@
     </nav>
 
     <div class="nav-right">
+      <button type="button" class="quota-badge" id="nav-quota-btn" onclick="openQuotaModal()" style="display:none">剩 3 次</button>
       <span class="nav-meta" id="nav-auth-meta">示例免费看</span>
-      <button class="lock-btn" id="nav-auth-btn" onclick="handleAuthBtnClick()">输入口令</button>
+      <button class="lock-btn" id="nav-auth-btn" onclick="handleAuthBtnClick()">登录 / 注册</button>
     </div>
   </div>
 </header>
@@ -4058,25 +4196,88 @@
   <img id="lightbox-img" src="" alt="全屏预览" onclick="event.stopPropagation()" />
 </div>
 
-<!-- Access Code Gate -->
+<!-- Account Login / Register Modal -->
 <div class="auth-gate hidden" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title" onclick="if (event.target === this) dismissAuthGate()">
   <div class="auth-card">
-    <div class="auth-brand">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C83226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-        <path d="m15 5 4 4"/>
-      </svg>
-      <span>码特精批</span>
+    <div class="auth-head-row">
+      <div class="auth-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C83226" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          <path d="m15 5 4 4"/>
+        </svg>
+        <span>码特精批</span>
+      </div>
+      <button type="button" class="auth-close-btn" onclick="dismissAuthGate()">关闭</button>
     </div>
-    <h1 class="auth-title" id="auth-title">输入试用口令</h1>
-    <p class="auth-sub" id="auth-sub">验证通过后本机自动记住，无需重复输入</p>
-    <form class="auth-form" onsubmit="handleAuthSubmit(event)">
-      <input id="auth-code-input" class="auth-input" type="password" autocomplete="current-password" placeholder="请输入试用口令" required />
-      <div class="auth-error" id="auth-error"></div>
-      <button class="btn-primary" type="submit" id="auth-submit-btn" style="width:100%">解锁并继续</button>
+    <h1 class="auth-title" id="auth-title">登录账号</h1>
+    <p class="auth-sub" id="auth-sub">新用户注册即赠 3 次免费批改，记录与错题云端同步</p>
+
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="auth-tab-login" onclick="switchAuthTab('login')">登录</button>
+      <button type="button" class="auth-tab" id="auth-tab-register" onclick="switchAuthTab('register')">注册领免费额度</button>
+    </div>
+
+    <div class="auth-pane active" id="auth-pane-login">
+      <form class="auth-form" onsubmit="handleLoginSubmit(event)">
+        <input id="login-id-input" class="auth-input" type="text" autocomplete="username" placeholder="用户名或邮箱" required />
+        <input id="login-pwd-input" class="auth-input" type="password" autocomplete="current-password" placeholder="密码" required />
+        <div class="auth-error" id="login-error"></div>
+        <button class="btn-primary" type="submit" id="login-submit-btn" style="width:100%">立即登录</button>
+      </form>
+    </div>
+
+    <div class="auth-pane" id="auth-pane-register">
+      <form class="auth-form" onsubmit="handleRegisterSubmit(event)">
+        <input id="reg-id-input" class="auth-input" type="text" autocomplete="username" placeholder="用户名或邮箱（3–64 位）" required />
+        <input id="reg-pwd-input" class="auth-input" type="password" autocomplete="new-password" placeholder="设置密码（至少 6 位）" minlength="6" required />
+        <div class="captcha-row">
+          <input id="reg-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="输入右侧验证码" required />
+          <button type="button" class="captcha-img-btn" onclick="refreshCaptcha()" title="点击刷新验证码">
+            <img id="captcha-img" src="" alt="图形验证码" />
+          </button>
+        </div>
+        <div class="auth-error" id="reg-error"></div>
+        <button class="btn-primary" type="submit" id="reg-submit-btn" style="width:100%">免费注册并领取额度</button>
+      </form>
+    </div>
+
+    <button type="button" class="btn-secondary" style="width:100%;margin-top:12px" onclick="dismissAuthGate()">先逛示例，稍后再登</button>
+    <div class="auth-hint">无需手机号与短信，示范样卷可免登录浏览</div>
+  </div>
+</div>
+
+<!-- Quota & Redeem Modal -->
+<div class="auth-gate hidden" id="quota-modal" role="dialog" aria-modal="true" aria-labelledby="quota-title" onclick="if (event.target === this) closeQuotaModal()">
+  <div class="auth-card wide">
+    <div class="auth-head-row">
+      <h2 class="auth-title" id="quota-title" style="margin-top:0">我的额度与兑换</h2>
+      <button type="button" class="auth-close-btn" onclick="closeQuotaModal()">关闭</button>
+    </div>
+    <p class="auth-sub" id="quota-account-sub"></p>
+
+    <div class="quota-summary-grid">
+      <div class="quota-stat">
+        <div class="quota-stat-label">免费体验剩余</div>
+        <div class="quota-stat-val" id="q-free-rem">0</div>
+      </div>
+      <div class="quota-stat">
+        <div class="quota-stat-label">充值次数 / 会员</div>
+        <div class="quota-stat-val" id="q-paid-rem">0</div>
+      </div>
+    </div>
+
+    <form class="auth-form" onsubmit="handleRedeemSubmit(event)">
+      <input id="redeem-code-input" class="auth-input" type="text" autocomplete="off" placeholder="输入兑换码（如 MT-XXXX-XXXX）" required />
+      <div class="auth-error" id="redeem-error"></div>
+      <button class="btn-primary" type="submit" id="redeem-submit-btn" style="width:100%">立即兑换</button>
     </form>
-    <button type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="dismissAuthGate()">先逛示例，稍后再填</button>
-    <div class="auth-hint">示例免口令免费体验，上传批改时再验证口令</div>
+
+    <div class="guide-note-box" id="quota-guide-box">需要更多批改次数？联系小红书或微信获取兑换码，粘贴即充即用</div>
+
+    <div class="ledger-wrap">
+      <div class="ledger-title">最近额度流水</div>
+      <div class="ledger-list" id="quota-ledger-list"></div>
+    </div>
   </div>
 </div>
 
@@ -4114,7 +4315,10 @@ let currentCase = null;
 let currentStageMode = 'graded';
 let currentQFilter = 'all';
 let heroPreviewMode = 'compare';
-let ACCESS_CODE = localStorage.getItem('mateby_paper_access_code') || '';
+let SESSION_TOKEN = localStorage.getItem('mateby_paper_session_token') || '';
+let ACCOUNT = null;
+let RECENT_LEDGER = [];
+let CURRENT_CAPTCHA_ID = '';
 
 function loadLocalHistory() {
   try {
@@ -4206,9 +4410,15 @@ function removeFromLocalHistory(id, ev) {
   if (ev) ev.stopPropagation();
   LOCAL_HISTORY = LOCAL_HISTORY.filter(x => x.id !== id);
   persistLocalHistory();
+  if (SESSION_TOKEN) {
+    fetch(apiUrl(`api/v1/web/history/${encodeURIComponent(id)}`), {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).catch(() => {});
+  }
   renderHistoryView();
   updateSaveHistoryBtn();
-  showToast('已从本机记录中移除');
+  showToast('已从记录中移除');
 }
 
 function clearLocalHistory() {
@@ -4243,8 +4453,10 @@ function renderBrowserTips() {
       hEl.innerHTML = '';
     } else {
       const msg = inApp
-        ? '当前在 App 内置浏览器打开，记录仅存本机缓存；建议点右上角用系统浏览器打开，或及时「保存红笔图」存相册'
-        : '批改记录保存在当前浏览器本地，更换设备或清理缓存前建议先「保存红笔图」';
+        ? '当前在 App 内置浏览器打开，建议点右上角用系统浏览器打开，或及时「保存红笔图」存相册'
+        : (SESSION_TOKEN
+            ? '批改记录已自动同步至当前账号，换设备登录可随时查看'
+            : '登录后批改记录将自动同步云端，当前未登录仅保存在本机浏览器');
       hEl.innerHTML = `<div class="browser-tip-bar" role="note"><span>${msg}</span><button type="button" class="browser-tip-close" onclick="dismissBrowserTip('history')">知道了</button></div>`;
     }
   }
@@ -4344,7 +4556,8 @@ function escHtml(s) {
 }
 
 function authHeaders(extra) {
-  return Object.assign({ 'X-Access-Code': ACCESS_CODE }, extra || {});
+  const base = SESSION_TOKEN ? { 'Authorization': `Bearer ${SESSION_TOKEN}` } : {};
+  return Object.assign(base, extra || {});
 }
 
 function toggleMetaDrawer() {
@@ -4384,42 +4597,97 @@ function openHeroLightbox() {
 
 let pendingAuthAction = null;
 
+function formatProExpiry(ts) {
+  if (!ts) return '';
+  const d = new Date(Number(ts) * 1000);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function syncAuthUI() {
   const meta = document.getElementById('nav-auth-meta');
   const btn = document.getElementById('nav-auth-btn');
-  if (ACCESS_CODE) {
-    if (meta) meta.textContent = '已解锁';
+  const qBtn = document.getElementById('nav-quota-btn');
+  if (SESSION_TOKEN && ACCOUNT) {
+    if (qBtn) {
+      qBtn.style.display = 'inline-flex';
+      qBtn.classList.remove('pro', 'empty');
+      if (ACCOUNT.is_pro) {
+        qBtn.textContent = 'Pro 会员';
+        qBtn.classList.add('pro');
+      } else {
+        const rem = Number(ACCOUNT.total_remaining || 0);
+        qBtn.textContent = `剩 ${rem} 次`;
+        if (rem <= 0) qBtn.classList.add('empty');
+      }
+    }
+    if (meta) meta.textContent = ACCOUNT.display_name || ACCOUNT.login_id || '已登录';
     if (btn) btn.textContent = '退出';
   } else {
+    if (qBtn) qBtn.style.display = 'none';
     if (meta) meta.textContent = '示例免费看';
-    if (btn) btn.textContent = '输入口令';
+    if (btn) btn.textContent = '登录 / 注册';
   }
 }
 
 function handleAuthBtnClick() {
-  if (ACCESS_CODE) {
+  if (SESSION_TOKEN) {
     lockWorkbench();
   } else {
     showAuthGate('', {
-      title: '输入试用口令',
-      sub: '解锁后可拍照上传作业、改判与同步错题本',
+      title: '登录或注册账号',
+      sub: '新用户注册即赠 3 次免费批改，记录与错题云端同步',
     });
   }
+}
+
+function switchAuthTab(tab) {
+  const isReg = tab === 'register';
+  document.getElementById('auth-tab-login').classList.toggle('active', !isReg);
+  document.getElementById('auth-tab-register').classList.toggle('active', isReg);
+  document.getElementById('auth-pane-login').classList.toggle('active', !isReg);
+  document.getElementById('auth-pane-register').classList.toggle('active', isReg);
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('reg-error').textContent = '';
+  if (isReg) {
+    refreshCaptcha();
+    setTimeout(() => document.getElementById('reg-id-input').focus(), 40);
+  } else {
+    setTimeout(() => document.getElementById('login-id-input').focus(), 40);
+  }
+}
+
+async function refreshCaptcha() {
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/captcha'), { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    CURRENT_CAPTCHA_ID = data.captcha_id || '';
+    const img = document.getElementById('captcha-img');
+    if (img && data.image_data_url) img.src = data.image_data_url;
+  } catch (_) {}
 }
 
 function showAuthGate(errMsg, opts = {}) {
   const titleEl = document.getElementById('auth-title');
   const subEl = document.getElementById('auth-sub');
-  if (titleEl) titleEl.textContent = opts.title || '输入试用口令';
-  if (subEl) subEl.textContent = opts.sub || '验证通过后本机自动记住，无需重复输入';
+  if (titleEl) titleEl.textContent = opts.title || '登录或注册账号';
+  if (subEl) subEl.textContent = opts.sub || '新用户注册即赠 3 次免费批改，记录与错题云端同步';
   document.getElementById('auth-gate').classList.remove('hidden');
-  document.getElementById('auth-error').textContent = errMsg || '';
-  setTimeout(() => document.getElementById('auth-code-input').focus(), 50);
+  switchAuthTab(opts.tab === 'register' ? 'register' : 'login');
+  if (errMsg) {
+    document.getElementById('login-error').textContent = errMsg;
+  }
 }
 
 function hideAuthGate() {
   document.getElementById('auth-gate').classList.add('hidden');
-  document.getElementById('auth-error').textContent = '';
+  const le = document.getElementById('login-error');
+  const re = document.getElementById('reg-error');
+  if (le) le.textContent = '';
+  if (re) re.textContent = '';
 }
 
 function dismissAuthGate() {
@@ -4428,78 +4696,216 @@ function dismissAuthGate() {
 }
 
 function requireAccess(reasonTitle, onUnlocked) {
-  if (ACCESS_CODE) {
+  if (SESSION_TOKEN) {
     if (typeof onUnlocked === 'function') onUnlocked();
     return true;
   }
   pendingAuthAction = typeof onUnlocked === 'function' ? onUnlocked : null;
   showAuthGate('', {
-    title: reasonTitle || '输入试用口令，开始批改作业',
-    sub: '验证后本机自动记住，不再重复弹出',
+    title: reasonTitle || '登录后开始批改作业',
+    sub: '新用户注册即赠 3 次免费批改，记录与错题云端同步',
   });
   return false;
 }
 
 function triggerFilePick() {
-  if (ACCESS_CODE) {
+  if (SESSION_TOKEN) {
+    if (ACCOUNT && !ACCOUNT.is_pro && Number(ACCOUNT.total_remaining || 0) <= 0) {
+      openQuotaModal('批改额度已用完，输入兑换码充值后即可继续上传');
+      return;
+    }
     document.getElementById('file-input').click();
     return;
   }
-  requireAccess('输入试用口令，上传并批改作业', () => {
-    showToast('口令已验证，请选择或拍摄作业图');
+  requireAccess('登录后上传并批改作业', () => {
+    if (ACCOUNT && !ACCOUNT.is_pro && Number(ACCOUNT.total_remaining || 0) <= 0) {
+      openQuotaModal('批改额度已用完，输入兑换码充值后即可继续上传');
+      return;
+    }
+    showToast('已登录，请选择或拍摄作业图');
     try { document.getElementById('file-input').click(); } catch (_) {}
   });
 }
 
-function lockWorkbench() {
+function lockWorkbench(silent = false) {
+  const prevTok = SESSION_TOKEN;
   leaveProgress();
   for (const job of jobs.values()) {
     clearTimeout(job.timer);
     job.controller?.abort();
     job.controller = null;
   }
-  localStorage.removeItem('mateby_paper_access_code');
-  ACCESS_CODE = '';
+  if (prevTok) {
+    fetch(apiUrl('api/v1/web/auth/logout'), {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${prevTok}` },
+    }).catch(() => {});
+  }
+  localStorage.removeItem('mateby_paper_session_token');
+  SESSION_TOKEN = '';
+  ACCOUNT = null;
+  RECENT_LEDGER = [];
   pendingAuthAction = null;
-  document.getElementById('auth-code-input').value = '';
   syncAuthUI();
   updateMistakesBadgeCount(0);
+  renderBrowserTips();
   switchTopTab('upload');
-  showToast('已退出登录，仍可免费浏览示范样卷');
+  if (!silent) showToast('已退出登录，仍可免费浏览示范样卷');
 }
 
-async function verifyCodeWithServer(code) {
-  const resp = await fetch(apiUrl('api/v1/web/auth/verify'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code }),
-  });
-  return resp.ok;
+async function refreshAccountStatus() {
+  if (!SESSION_TOKEN) return false;
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/account/me'), {
+      cache: 'no-store',
+      headers: authHeaders(),
+    });
+    if (resp.status === 401) {
+      lockWorkbench(true);
+      return false;
+    }
+    if (!resp.ok) return false;
+    const data = await resp.json();
+    ACCOUNT = data;
+    RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
+    syncAuthUI();
+    renderQuotaModalContent();
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
-async function handleAuthSubmit(e) {
-  e.preventDefault();
-  const input = document.getElementById('auth-code-input');
-  const btn = document.getElementById('auth-submit-btn');
-  const err = document.getElementById('auth-error');
-  const val = input.value.trim();
-  if (!val) {
-    err.textContent = '请输入试用口令';
+async function syncCloudHistory() {
+  if (!SESSION_TOKEN) return;
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/history'), {
+      cache: 'no-store',
+      headers: authHeaders(),
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const cloudCases = Array.isArray(data.cases) ? data.cases : [];
+    if (!cloudCases.length) return;
+    cloudCases.forEach(c => {
+      replaceCaseInList(c);
+      saveCaseToLocalHistory(c, true);
+    });
+    if (document.getElementById('view-history').classList.contains('active')) {
+      renderHistoryView();
+    }
+  } catch (_) {}
+}
+
+function renderQuotaModalContent() {
+  if (!ACCOUNT) return;
+  const sub = document.getElementById('quota-account-sub');
+  if (sub) {
+    sub.textContent = ACCOUNT.is_pro
+      ? `账号：${ACCOUNT.display_name || ACCOUNT.login_id} · Pro 会员有效期至 ${formatProExpiry(ACCOUNT.pro_expires_at)}`
+      : `账号：${ACCOUNT.display_name || ACCOUNT.login_id} · 当前可用共 ${ACCOUNT.total_remaining || 0} 次`;
+  }
+  const fEl = document.getElementById('q-free-rem');
+  const pEl = document.getElementById('q-paid-rem');
+  if (fEl) fEl.textContent = `${ACCOUNT.free_quota_remaining || 0} 次`;
+  if (pEl) pEl.textContent = ACCOUNT.is_pro ? 'Pro 不限次' : `${ACCOUNT.paid_credits || 0} 次`;
+  const gEl = document.getElementById('quota-guide-box');
+  if (gEl && ACCOUNT.contact_guide_text) gEl.textContent = ACCOUNT.contact_guide_text;
+
+  const list = document.getElementById('quota-ledger-list');
+  if (list) {
+    const rows = RECENT_LEDGER.slice(0, 6);
+    if (!rows.length) {
+      list.innerHTML = `<div style="padding:12px 0;font-size:12px;color:var(--ink-muted)">暂无流水记录</div>`;
+    } else {
+      list.innerHTML = rows.map(r => {
+        const d = Number(r.delta || 0);
+        const cls = d > 0 ? 'plus' : (d < 0 ? 'minus' : '');
+        const txt = d > 0 ? `+${d} 次` : (d < 0 ? `${d} 次` : '会员');
+        return `<div class="ledger-row"><span class="ledger-note">${escHtml(r.note || r.reason)}</span><span class="ledger-delta ${cls}">${txt}</span></div>`;
+      }).join('');
+    }
+  }
+}
+
+function openQuotaModal(hintErr = '') {
+  if (!SESSION_TOKEN) {
+    showAuthGate('', { title: '登录后查看额度与兑换' });
     return;
   }
+  document.getElementById('redeem-error').textContent = hintErr || '';
+  document.getElementById('quota-modal').classList.remove('hidden');
+  renderQuotaModalContent();
+  refreshAccountStatus();
+}
+
+function closeQuotaModal() {
+  document.getElementById('quota-modal').classList.add('hidden');
+  document.getElementById('redeem-error').textContent = '';
+}
+
+async function handleRedeemSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('redeem-code-input');
+  const btn = document.getElementById('redeem-submit-btn');
+  const err = document.getElementById('redeem-error');
+  const code = input.value.trim();
+  if (!code) return;
   btn.disabled = true;
-  btn.textContent = '验证中...';
+  btn.textContent = '兑换中...';
   err.textContent = '';
   try {
-    const ok = await verifyCodeWithServer(val);
-    if (!ok) {
-      err.textContent = '口令不正确，请重新输入';
-      input.select();
+    const resp = await fetch(apiUrl('api/v1/web/account/redeem'), {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ code }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      err.textContent = data.detail || '兑换失败，请检查兑换码';
       return;
     }
-    ACCESS_CODE = val;
-    localStorage.setItem('mateby_paper_access_code', val);
+    input.value = '';
+    ACCOUNT = data.account || ACCOUNT;
+    RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : RECENT_LEDGER;
     syncAuthUI();
+    renderQuotaModalContent();
+    showToast(data.message || '兑换成功');
+  } catch (_) {
+    err.textContent = '网络异常，请稍后重试';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '立即兑换';
+  }
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const idVal = document.getElementById('login-id-input').value.trim();
+  const pwdVal = document.getElementById('login-pwd-input').value;
+  const btn = document.getElementById('login-submit-btn');
+  const err = document.getElementById('login-error');
+  btn.disabled = true;
+  btn.textContent = '登录中...';
+  err.textContent = '';
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login_id: idVal, password: pwdVal }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      err.textContent = data.detail || '账号或密码不正确';
+      return;
+    }
+    SESSION_TOKEN = data.session_token;
+    ACCOUNT = data.account || null;
+    RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
+    localStorage.setItem('mateby_paper_session_token', SESSION_TOKEN);
+    document.getElementById('login-pwd-input').value = '';
+    syncAuthUI();
+    renderBrowserTips();
     hideAuthGate();
     const action = pendingAuthAction;
     pendingAuthAction = null;
@@ -4509,7 +4915,57 @@ async function handleAuthSubmit(e) {
     err.textContent = '网络连接异常，请稍后重试';
   } finally {
     btn.disabled = false;
-    btn.textContent = '解锁并继续';
+    btn.textContent = '立即登录';
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const idVal = document.getElementById('reg-id-input').value.trim();
+  const pwdVal = document.getElementById('reg-pwd-input').value;
+  const capVal = document.getElementById('reg-captcha-input').value.trim();
+  const btn = document.getElementById('reg-submit-btn');
+  const err = document.getElementById('reg-error');
+  btn.disabled = true;
+  btn.textContent = '注册中...';
+  err.textContent = '';
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/auth/register'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        login_id: idVal,
+        password: pwdVal,
+        captcha_id: CURRENT_CAPTCHA_ID,
+        captcha_code: capVal,
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      err.textContent = data.detail || '注册失败，请检查填写信息';
+      document.getElementById('reg-captcha-input').value = '';
+      refreshCaptcha();
+      return;
+    }
+    SESSION_TOKEN = data.session_token;
+    ACCOUNT = data.account || null;
+    RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
+    localStorage.setItem('mateby_paper_session_token', SESSION_TOKEN);
+    document.getElementById('reg-pwd-input').value = '';
+    document.getElementById('reg-captcha-input').value = '';
+    syncAuthUI();
+    renderBrowserTips();
+    hideAuthGate();
+    showToast(`注册成功，已赠送 ${ACCOUNT ? ACCOUNT.free_quota_total : 3} 次免费批改`);
+    const action = pendingAuthAction;
+    pendingAuthAction = null;
+    await loadAfterUnlock(Boolean(action));
+    if (action) action();
+  } catch (_) {
+    err.textContent = '网络连接异常，请稍后重试';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '免费注册并领取额度';
   }
 }
 
@@ -4605,7 +5061,7 @@ function applyDetectedSubjectDefault() {
 async function fetchDemos(openIdAfter) {
   try {
     const opts = { cache: 'no-store' };
-    if (ACCESS_CODE) opts.headers = authHeaders();
+    if (SESSION_TOKEN) opts.headers = authHeaders();
     const resp = await fetch(apiUrl('api/v1/web/demos'), opts);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const data = await resp.json();
@@ -4772,8 +5228,8 @@ function renderResultView() {
 }
 
 function switchStageImage(mode) {
-  if (mode === 'structured' && !ACCESS_CODE) {
-    requireAccess('输入试用口令，生成可打印电子还原卷', () => switchStageImage('structured'));
+  if (mode === 'structured' && !SESSION_TOKEN) {
+    requireAccess('登录后生成可打印电子还原卷', () => switchStageImage('structured'));
     return;
   }
   currentStageMode = mode;
@@ -5061,8 +5517,8 @@ async function postCaseFeedback(payload) {
 
 async function submitQuickAccurate() {
   if (!currentCase || fbUiState.submitting) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，提交批改反馈', () => submitQuickAccurate());
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后提交批改反馈', () => submitQuickAccurate());
     return;
   }
   const savedName = fbUiState.teacherName || getSavedTeacherName();
@@ -5087,8 +5543,8 @@ async function submitQuickAccurate() {
 
 function openFeedbackPanel(mode) {
   if (!currentCase) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，反馈批改偏差', () => openFeedbackPanel(mode));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后反馈批改偏差', () => openFeedbackPanel(mode));
     return;
   }
   const fb = currentCase.teacherFeedback || null;
@@ -5160,8 +5616,8 @@ function handleFbNameInput(val) {
 
 async function submitCaseFeedback() {
   if (!currentCase || fbUiState.submitting) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，提交批改反馈', () => submitCaseFeedback());
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后提交批改反馈', () => submitCaseFeedback());
     return;
   }
   const isIssueMode = fbUiState.mode !== 'accurate_note';
@@ -5233,8 +5689,8 @@ function renderQuestionList() {
 async function flipQuestion(qNum) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，体验一键改判并更新红笔图', () => flipQuestion(qNum));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后体验一键改判并更新红笔图', () => flipQuestion(qNum));
     return;
   }
   const nextOk = !item.ok;
@@ -5267,8 +5723,8 @@ async function flipQuestion(qNum) {
 async function updateTeacherNote(qNum, val) {
   const item = currentCase.items.find(i => Number(i.q) === Number(qNum));
   if (!item) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，保存批注并更新红笔图', () => updateTeacherNote(qNum, val));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后保存批注并更新红笔图', () => updateTeacherNote(qNum, val));
     return;
   }
   item.teacherNote = val.trim();
@@ -5526,10 +5982,12 @@ function finishJob(job, result, error) {
     if (saved) dropReceipt(job.jobId);
     if (current) openCase(result.id);
     if (current || !job.batch) showToast(saved ? '批改完成，已存入「我的记录」' : '批改完成，浏览器存储空间不足');
+    refreshAccountStatus();
   } else {
     dropReceipt(job.jobId);
     if (current) { switchTopTab('upload'); showUploadAlert(error); }
     else if (!job.item) showToast(error);
+    refreshAccountStatus();
   }
   if (document.getElementById('view-history').classList.contains('active')) renderHistoryView();
   if (!job.batch && job.preview?.startsWith('blob:')) URL.revokeObjectURL(job.preview);
@@ -5541,7 +5999,7 @@ function scheduleJob(job, delay) {
 }
 
 async function pollJob(job) {
-  if (job.uploading || job.controller || !ACCESS_CODE || jobs.get(job.jobId) !== job) return;
+  if (job.uploading || job.controller || !SESSION_TOKEN || jobs.get(job.jobId) !== job) return;
   const controller = job.controller = new AbortController();
   let data;
   try {
@@ -5591,7 +6049,7 @@ function refreshJob(job) {
 }
 
 function resumeJobs(openProgress = false) {
-  if (!ACCESS_CODE) return;
+  if (!SESSION_TOKEN) return;
   const saved = [];
   try {
     const old = JSON.parse(sessionStorage.getItem('mateby_paper_active_job') || 'null');
@@ -5708,6 +6166,7 @@ async function submitPaper(files, item = null) {
     if (err.status >= 400 && err.status < 500 && err.status !== 408) {
       finishJob(job, null, err.message);
       if (err.status === 401) lockWorkbench();
+      if (err.status === 402) openQuotaModal(err.message);
       return;
     }
     job.failures = 1; // The server may have accepted the file before the connection broke.
@@ -5845,6 +6304,11 @@ function clearStagedFiles() {
 
 async function startMultiGrading() {
   if (!STAGED_FILES.length) return;
+  const needCredits = multiMode === 'merged' ? 1 : STAGED_FILES.length;
+  if (ACCOUNT && !ACCOUNT.is_pro && needCredits > Number(ACCOUNT.total_remaining || 0)) {
+    openQuotaModal(`当前剩余 ${ACCOUNT.total_remaining || 0} 次额度，本次需要 ${needCredits} 次`);
+    return;
+  }
   if (STAGED_FILES.length === 1) {
     const f = STAGED_FILES[0].file;
     clearStagedFiles();
@@ -6081,8 +6545,8 @@ const dz = document.getElementById('dropzone');
 dz.addEventListener('drop', e => {
   if (e.dataTransfer.files && e.dataTransfer.files.length) {
     const dropped = Array.from(e.dataTransfer.files);
-    if (!ACCESS_CODE) {
-      requireAccess('输入试用口令，开始批改已拖入的作业', () => handleFilePicked(dropped));
+    if (!SESSION_TOKEN) {
+      requireAccess('登录后开始批改已拖入的作业', () => handleFilePicked(dropped));
     } else {
       handleFilePicked(dropped);
     }
@@ -6112,6 +6576,8 @@ document.addEventListener('keydown', e => {
     document.getElementById('lightbox').classList.remove('open');
     const gate = document.getElementById('auth-gate');
     if (gate && !gate.classList.contains('hidden')) dismissAuthGate();
+    const qm = document.getElementById('quota-modal');
+    if (qm && !qm.classList.contains('hidden')) closeQuotaModal();
   }
 });
 
@@ -6482,8 +6948,8 @@ function selectVariantFocusTag(tag) {
 
 async function collectCaseMistakes(qIndices) {
   if (!currentCase) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，继续当前操作', () => collectCaseMistakes(qIndices));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后继续当前操作', () => collectCaseMistakes(qIndices));
     return;
   }
   try {
@@ -6506,8 +6972,8 @@ async function collectCaseMistakes(qIndices) {
 
 async function generateCaseVariants(refresh = false, focusTag = '') {
   if (!currentCase || structuredUiState.loadingVariants) return;
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，继续当前操作', () => generateCaseVariants(refresh, focusTag));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后继续当前操作', () => generateCaseVariants(refresh, focusTag));
     return;
   }
   const caseId = currentCase.id;
@@ -6544,8 +7010,8 @@ async function generateCaseVariants(refresh = false, focusTag = '') {
 }
 
 async function openPrintableWorksheet(payload) {
-  if (!ACCESS_CODE) {
-    requireAccess('输入试用口令，继续当前操作', () => openPrintableWorksheet(payload));
+  if (!SESSION_TOKEN) {
+    requireAccess('登录后继续当前操作', () => openPrintableWorksheet(payload));
     return;
   }
   try {
@@ -6634,7 +7100,7 @@ function updateMistakesBadgeCount(n) {
 }
 
 async function loadMistakesCount() {
-  if (!ACCESS_CODE) return;
+  if (!SESSION_TOKEN) return;
   try {
     const resp = await fetch(apiUrl('api/v1/web/mistakes'), { cache: 'no-store', headers: authHeaders() });
     if (!resp.ok) return;
@@ -6665,7 +7131,7 @@ function toggleMistakeTagFilter(tag) {
 }
 
 async function loadMistakesView() {
-  if (!ACCESS_CODE) {
+  if (!SESSION_TOKEN) {
     const container = document.getElementById('mistakes-container');
     const weakStrip = document.getElementById('mistakes-weak-strip');
     const printBtn = document.getElementById('mistakes-print-btn');
@@ -6674,10 +7140,10 @@ async function loadMistakesView() {
     if (container) {
       container.innerHTML = `
         <div class="history-empty">
-          <div class="history-empty-title">输入试用口令后查看错题本</div>
-          <div class="history-empty-sub">输入试用口令后可同步管理错题本与举一反三练题</div>
+          <div class="history-empty-title">登录后查看云端错题本</div>
+          <div class="history-empty-sub">注册即赠免费批改额度，错题与练习记录跨设备自动同步</div>
           <div style="margin-top:20px">
-            <button class="btn-primary" onclick="showAuthGate('')">输入试用口令</button>
+            <button class="btn-primary" onclick="showAuthGate('', {title:'登录或注册查看错题本'})">登录 / 注册</button>
           </div>
         </div>
       `;
@@ -6963,6 +7429,7 @@ async function loadAfterUnlock(preserveView = false) {
   const v = params.get('view');
   resumeJobs(!preserveView && !v);
   loadMistakesCount();
+  syncCloudHistory();
   if (preserveView) {
     await fetchDemos(null);
     return;
@@ -6985,27 +7452,14 @@ async function loadAfterUnlock(preserveView = false) {
   renderBrowserTips();
   const params = new URLSearchParams(window.location.search);
   const v = params.get('view');
-  const urlCode = (params.get('code') || '').trim();
-  const cand = urlCode || ACCESS_CODE;
-  if (cand) {
-    try {
-      const ok = await verifyCodeWithServer(cand);
-      if (ok) {
-        ACCESS_CODE = cand;
-        localStorage.setItem('mateby_paper_access_code', cand);
-        if (urlCode) {
-          params.delete('code');
-          const clean = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-          window.history.replaceState({}, '', clean);
-        }
-        syncAuthUI();
-        hideAuthGate();
-        await loadAfterUnlock(false);
-        return;
-      }
-    } catch (_) {}
-    ACCESS_CODE = '';
-    localStorage.removeItem('mateby_paper_access_code');
+  if (SESSION_TOKEN) {
+    const ok = await refreshAccountStatus();
+    if (ok) {
+      syncAuthUI();
+      hideAuthGate();
+      await loadAfterUnlock(false);
+      return;
+    }
   }
   syncAuthUI();
   hideAuthGate();
