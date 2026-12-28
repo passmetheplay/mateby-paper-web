@@ -4139,7 +4139,7 @@
     <div class="history-header">
       <div>
         <h1 class="history-title">我的批改记录</h1>
-        <p class="history-sub">仅保存在当前浏览器本机，随时回看红笔卷、手写放大与改判记录</p>
+        <p class="history-sub">登录后自动云端同步，随时回看红笔卷、手写放大与改判记录</p>
       </div>
       <div class="history-actions">
         <button class="btn-secondary" id="clear-history-btn" onclick="clearLocalHistory()" style="display:none">清空本机记录</button>
@@ -4320,9 +4320,16 @@ let ACCOUNT = null;
 let RECENT_LEDGER = [];
 let CURRENT_CAPTCHA_ID = '';
 
+function currentHistoryStorageKey() {
+  if (SESSION_TOKEN && ACCOUNT && ACCOUNT.user_id) {
+    return `${LOCAL_HISTORY_KEY}:${ACCOUNT.user_id}`;
+  }
+  return `${LOCAL_HISTORY_KEY}:guest`;
+}
+
 function loadLocalHistory() {
   try {
-    const raw = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]');
+    const raw = JSON.parse(localStorage.getItem(currentHistoryStorageKey()) || '[]');
     LOCAL_HISTORY = Array.isArray(raw) ? raw : [];
   } catch (_) {
     LOCAL_HISTORY = [];
@@ -4334,7 +4341,7 @@ function persistLocalHistory() {
   try {
     // Keep up to 50 recent personal records in browser localStorage
     if (LOCAL_HISTORY.length > 50) LOCAL_HISTORY = LOCAL_HISTORY.slice(0, 50);
-    localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(LOCAL_HISTORY));
+    localStorage.setItem(currentHistoryStorageKey(), JSON.stringify(LOCAL_HISTORY));
   } catch (err) {
     updateHistoryBadge();
     return false;
@@ -4746,9 +4753,15 @@ function lockWorkbench(silent = false) {
   ACCOUNT = null;
   RECENT_LEDGER = [];
   pendingAuthAction = null;
+  BATCH_ITEMS = [];
+  updateBatchNavBadge();
+  loadLocalHistory();
   syncAuthUI();
   updateMistakesBadgeCount(0);
   renderBrowserTips();
+  if (document.getElementById('view-history').classList.contains('active')) {
+    renderHistoryView();
+  }
   switchTopTab('upload');
   if (!silent) showToast('已退出登录，仍可免费浏览示范样卷');
 }
@@ -4768,6 +4781,7 @@ async function refreshAccountStatus() {
     const data = await resp.json();
     ACCOUNT = data;
     RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
+    loadLocalHistory();
     syncAuthUI();
     renderQuotaModalContent();
     return true;
@@ -4786,11 +4800,15 @@ async function syncCloudHistory() {
     if (!resp.ok) return;
     const data = await resp.json();
     const cloudCases = Array.isArray(data.cases) ? data.cases : [];
-    if (!cloudCases.length) return;
-    cloudCases.forEach(c => {
-      replaceCaseInList(c);
-      saveCaseToLocalHistory(c, true);
+    const seedOnly = LOCAL_HISTORY.filter(x => x && x.isSeed);
+    const cloudIds = new Set(cloudCases.map(c => c && c.id).filter(Boolean));
+    const merged = cloudCases.map(c => toHistoryRecord(c));
+    seedOnly.forEach(s => {
+      if (s.id && !cloudIds.has(s.id)) merged.push(s);
     });
+    LOCAL_HISTORY = merged;
+    persistLocalHistory();
+    cloudCases.forEach(c => replaceCaseInList(c));
     if (document.getElementById('view-history').classList.contains('active')) {
       renderHistoryView();
     }
@@ -4903,6 +4921,7 @@ async function handleLoginSubmit(e) {
     ACCOUNT = data.account || null;
     RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
     localStorage.setItem('mateby_paper_session_token', SESSION_TOKEN);
+    loadLocalHistory();
     document.getElementById('login-pwd-input').value = '';
     syncAuthUI();
     renderBrowserTips();
@@ -4951,6 +4970,7 @@ async function handleRegisterSubmit(e) {
     ACCOUNT = data.account || null;
     RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : [];
     localStorage.setItem('mateby_paper_session_token', SESSION_TOKEN);
+    loadLocalHistory();
     document.getElementById('reg-pwd-input').value = '';
     document.getElementById('reg-captcha-input').value = '';
     syncAuthUI();
