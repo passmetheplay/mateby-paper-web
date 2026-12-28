@@ -22,7 +22,7 @@
     --ink-primary: #1F1B16;
     --ink-hover: #332D26;
     --ink-secondary: #524A41;
-    --ink-muted: #635B52;
+    --ink-muted: #564E46;
 
     /* One Signature Accent: Teacher Vermilion Red-Pen */
     --vermilion: #C83226;
@@ -2485,10 +2485,11 @@
 
   .auth-gate.hidden { display: none; }
 
+  html.modal-open, body.modal-open { overflow: hidden; }
   .auth-card {
     width: 100%;
     max-width: 380px;
-    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 48px);
     overflow-y: auto;
     background: var(--surface-pure);
     border: 1px solid var(--border);
@@ -3616,6 +3617,7 @@
     transition: border-color 140ms var(--ease), color 140ms var(--ease);
   }
   .quota-badge:hover { border-color: var(--vermilion); color: var(--vermilion); }
+  .quota-badge.plus { border-color: rgba(22, 121, 75, 0.35); color: var(--success); background: rgba(22, 121, 75, 0.08); }
   .quota-badge.pro { border-color: rgba(200, 50, 38, 0.35); color: var(--vermilion); background: var(--vermilion-soft); }
   .quota-badge.empty { border-color: var(--vermilion); color: var(--vermilion); }
 
@@ -3704,7 +3706,7 @@
   .auth-text-link.hidden { display: none; }
   .quota-summary-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin-top: 16px;
   }
@@ -3713,16 +3715,140 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--canvas);
+    min-width: 0;
   }
-  .quota-stat-label { font-size: 12px; color: var(--ink-muted); }
-  .quota-stat-val { margin-top: 4px; font-size: 18px; font-weight: 600; color: var(--ink-primary); }
-  .guide-note-box {
+  .quota-stat-label { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+  .quota-stat-val {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .quota-stat-sub {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    min-height: 16px;
+  }
+  .quota-stat-sub:empty { display: none; }
+  .plan-tiers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
     margin-top: 16px;
-    padding: 12px;
+  }
+  .plan-tier-card {
+    padding: 16px;
     border: 1px solid var(--border);
     border-radius: 10px;
+    background: var(--surface-pure);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .plan-tier-card.featured {
+    border-color: rgba(200, 50, 38, 0.45);
+    background: #FFFCFA;
+  }
+  .plan-tier-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .plan-tier-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+  }
+  .plan-tier-tag {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(200, 50, 38, 0.09);
+    color: #A82419;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .plan-tier-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .plan-tier-price {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .plan-tier-unit {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-tier-alt {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-tier-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-addon-note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    text-wrap: pretty;
+  }
+  .dz-mobile-only { display: none; }
+  .modal-sticky-head {
+    padding: 20px 24px 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-scroll-body {
+    padding: 16px 24px 24px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  @media (max-width: 480px) {
+    .plan-tiers-grid { grid-template-columns: 1fr; }
+    .quota-stat { padding: 10px 8px; }
+    .quota-stat-val { font-size: 14px; }
+    .dz-desktop-only { display: none; }
+    .dz-mobile-only { display: inline; }
+    .modal-sticky-head { padding: 16px 20px 12px; }
+    .modal-scroll-body { padding: 14px 20px 20px; }
+    .quota-badge { min-height: 32px; padding: 0 10px; }
+    .nav-auth-btn { min-height: 36px; padding: 0 6px; }
+  }
+  .guide-note-box {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
     background: var(--canvas);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--ink-secondary);
   }
@@ -3732,23 +3858,27 @@
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--border);
-    max-height: 160px;
-    overflow-y: auto;
   }
   .ledger-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid var(--border);
     font-size: 12px;
   }
   .ledger-note { color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ledger-delta { font-weight: 600; flex-shrink: 0; }
+  .ledger-delta { font-weight: 600; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .ledger-delta.plus { color: var(--success); }
   .ledger-delta.minus { color: var(--vermilion); }
-  .auth-card.wide { max-width: 440px; }
+  .auth-card.wide {
+    max-width: 540px;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
   .auth-tabs.hidden, .auth-dismiss-btn.hidden { display: none; }
   .nav-meta.clickable { cursor: pointer; }
   .nav-meta.clickable:hover { color: var(--ink-primary); }
@@ -3847,7 +3977,7 @@
         <h1 class="hero-title">
           拍一张学生作业，<br />还原真人老师<span class="redpen-mark">红笔精批<svg viewBox="0 0 160 12" fill="none" aria-hidden="true"><path d="M2 8.5C42 4.5 118 3.2 158 6.8" stroke="#C83226" stroke-width="2.4" stroke-linecap="round"/></svg></span>
         </h1>
-        <p class="hero-sub">支持英语试卷、作文与数理手写作业，智能识别并还原红笔精批</p>
+        <p class="hero-sub">支持英语试卷、作文与数理手写作业，还原红笔精批</p>
 
         <div class="upload-wrap">
           <div class="pref-group" aria-label="科目与学段选择">
@@ -3893,7 +4023,7 @@
                 <line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
             </div>
-            <div class="dropzone-title">拍照、选图，或把作业图拖到这里</div>
+            <div class="dropzone-title"><span class="dz-desktop-only">拍照、选图，或把作业图拖到这里</span><span class="dz-mobile-only">拍照或选择作业原图</span></div>
             <div class="dropzone-hint" id="dropzone-sub">免登录免费试批 1 份，注册后再送 2 次（同设备共 3 次）</div>
             <div class="dropzone-actions" onclick="event.stopPropagation()">
               <button class="btn-primary" onclick="triggerFilePick()">
@@ -4344,49 +4474,93 @@
 <!-- Quota & Redeem Modal -->
 <div class="auth-gate hidden" id="quota-modal" role="dialog" aria-modal="true" aria-labelledby="quota-title" onclick="if (event.target === this) closeQuotaModal()">
   <div class="auth-card wide">
-    <div class="auth-head-row">
-      <h2 class="auth-title" id="quota-title" style="margin-top:0">我的额度与兑换</h2>
-      <button type="button" class="auth-close-btn" onclick="closeQuotaModal()">关闭</button>
-    </div>
-    <p class="auth-sub" id="quota-account-sub"></p>
-    <div class="quota-alert-banner" id="quota-alert-banner"></div>
-
-    <div class="quota-summary-grid">
-      <div class="quota-stat">
-        <div class="quota-stat-label">免费体验剩余</div>
-        <div class="quota-stat-val" id="q-free-rem">0</div>
+    <div class="modal-sticky-head">
+      <div class="auth-head-row">
+        <h2 class="auth-title" id="quota-title" style="margin-top:0">我的额度与月卡</h2>
+        <button type="button" class="auth-close-btn" onclick="closeQuotaModal()">关闭</button>
       </div>
-      <div class="quota-stat">
-        <div class="quota-stat-label">充值次数 / 会员</div>
-        <div class="quota-stat-val" id="q-paid-rem">0</div>
+      <p class="auth-sub" id="quota-account-sub" style="margin-top:4px"></p>
+    </div>
+    <div class="modal-scroll-body">
+      <div class="quota-alert-banner" id="quota-alert-banner" style="margin-top:0;margin-bottom:12px"></div>
+
+      <div class="quota-summary-grid" style="margin-top:0">
+        <div class="quota-stat">
+          <div class="quota-stat-label">免费剩余</div>
+          <div class="quota-stat-val" id="q-free-rem">0 次</div>
+        </div>
+        <div class="quota-stat">
+          <div class="quota-stat-label">包月周期</div>
+          <div class="quota-stat-val" id="q-plan-rem">未开通</div>
+          <div class="quota-stat-sub" id="q-plan-exp"></div>
+        </div>
+        <div class="quota-stat">
+          <div class="quota-stat-label">永久加油包</div>
+          <div class="quota-stat-val" id="q-paid-rem">0 次</div>
+        </div>
       </div>
-    </div>
 
-    <form class="auth-form" onsubmit="handleRedeemSubmit(event)">
-      <input id="redeem-code-input" class="auth-input" type="text" autocomplete="off" placeholder="输入兑换码（如 MT-XXXX-XXXX）" required />
-      <div class="auth-error" id="redeem-error"></div>
-      <button class="btn-primary" type="submit" id="redeem-submit-btn" style="width:100%">立即兑换</button>
-    </form>
+      <div class="plan-tiers-grid" aria-label="包月方案">
+        <div class="plan-tier-card featured">
+          <div class="plan-tier-head">
+            <span class="plan-tier-name">家庭月卡 · Plus</span>
+            <span class="plan-tier-tag">推荐</span>
+          </div>
+          <div class="plan-tier-price-row">
+            <span class="plan-tier-price">¥19.9</span>
+            <span class="plan-tier-unit">/ 30 天</span>
+          </div>
+          <div class="plan-tier-alt">季卡 180 次 ¥49.9</div>
+          <ul class="plan-tier-list">
+            <li>含 60 次批改（约 2 份/天）</li>
+            <li>AI 错题变式 30 次/天</li>
+            <li>适合单娃日常语数英辅导</li>
+          </ul>
+        </div>
+        <div class="plan-tier-card">
+          <div class="plan-tier-head">
+            <span class="plan-tier-name">高阶月卡 · Pro</span>
+          </div>
+          <div class="plan-tier-price-row">
+            <span class="plan-tier-price">¥69</span>
+            <span class="plan-tier-unit">/ 30 天</span>
+          </div>
+          <div class="plan-tier-alt">季卡 900 次 ¥179</div>
+          <ul class="plan-tier-list">
+            <li>含 300 次批改（约 10 份/天）</li>
+            <li>AI 错题变式 100 次/天</li>
+            <li>适合二胎、冲刺或老师批改</li>
+          </ul>
+        </div>
+      </div>
+      <div class="plan-addon-note">用完可补 20 次加油包 ¥9.9，未到期续费自动累加</div>
 
-    <div class="guide-note-box" id="quota-guide-box">需要更多批改次数？联系小红书或微信获取兑换码，粘贴即充即用</div>
-
-    <div class="ledger-wrap">
-      <div class="ledger-title">最近额度流水</div>
-      <div class="ledger-list" id="quota-ledger-list"></div>
-    </div>
-
-    <div class="account-pwd-section">
-      <button type="button" class="account-pwd-toggle" id="toggle-change-pwd-btn" onclick="toggleChangePwdDrawer()">
-        <span>修改登录密码</span>
-        <span id="toggle-change-pwd-label" style="font-size:12px;color:var(--ink-muted)">展开</span>
-      </button>
-      <form class="auth-form account-pwd-form hidden" id="change-pwd-form" onsubmit="handleChangePasswordSubmit(event)">
-        <input id="chg-cur-pwd" class="auth-input" type="password" autocomplete="current-password" placeholder="当前密码" required />
-        <input id="chg-new-pwd" class="auth-input" type="password" autocomplete="new-password" placeholder="新密码（至少 6 位）" minlength="6" required />
-        <input id="chg-new-pwd2" class="auth-input" type="password" autocomplete="new-password" placeholder="再次输入新密码" minlength="6" required />
-        <div class="auth-error" id="chg-pwd-error"></div>
-        <button class="btn-secondary" type="submit" id="chg-pwd-submit-btn" style="width:100%">保存新密码</button>
+      <form class="auth-form" onsubmit="handleRedeemSubmit(event)">
+        <input id="redeem-code-input" class="auth-input" type="text" autocomplete="off" placeholder="输入兑换码（如 MT-XXXX-XXXX）" required />
+        <div class="auth-error" id="redeem-error"></div>
+        <button class="btn-primary" type="submit" id="redeem-submit-btn" style="width:100%">立即兑换</button>
       </form>
+
+      <div class="guide-note-box" id="quota-guide-box">开通月卡或补充加油包，联系小红书或微信获取兑换码，粘贴即充即用</div>
+
+      <div class="ledger-wrap">
+        <div class="ledger-title">最近额度流水</div>
+        <div class="ledger-list" id="quota-ledger-list"></div>
+      </div>
+
+      <div class="account-pwd-section">
+        <button type="button" class="account-pwd-toggle" id="toggle-change-pwd-btn" onclick="toggleChangePwdDrawer()">
+          <span>修改登录密码</span>
+          <span id="toggle-change-pwd-label" style="font-size:12px;color:var(--ink-muted)">展开</span>
+        </button>
+        <form class="auth-form account-pwd-form hidden" id="change-pwd-form" onsubmit="handleChangePasswordSubmit(event)">
+          <input id="chg-cur-pwd" class="auth-input" type="password" autocomplete="current-password" placeholder="当前密码" required />
+          <input id="chg-new-pwd" class="auth-input" type="password" autocomplete="new-password" placeholder="新密码（至少 6 位）" minlength="6" required />
+          <input id="chg-new-pwd2" class="auth-input" type="password" autocomplete="new-password" placeholder="再次输入新密码" minlength="6" required />
+          <div class="auth-error" id="chg-pwd-error"></div>
+          <button class="btn-secondary" type="submit" id="chg-pwd-submit-btn" style="width:100%">保存新密码</button>
+        </form>
+      </div>
     </div>
   </div>
 </div>
@@ -4781,14 +4955,22 @@ function syncAuthUI() {
   if (SESSION_TOKEN && ACCOUNT) {
     if (qBtn) {
       qBtn.style.display = 'inline-flex';
-      qBtn.classList.remove('pro', 'empty');
-      if (ACCOUNT.is_pro) {
-        qBtn.textContent = 'Pro 会员';
-        qBtn.classList.add('pro');
+      qBtn.classList.remove('pro', 'plus', 'empty');
+      const totalRem = Number(ACCOUNT.total_remaining || 0);
+      const planRem = Number(ACCOUNT.plan_quota_remaining || 0);
+      if (ACCOUNT.plan === 'pro') {
+        qBtn.textContent = planRem > 0
+          ? `Pro 剩 ${planRem} 次`
+          : (totalRem > 0 ? `Pro · 加油 ${totalRem} 次` : 'Pro 额度已用完');
+        qBtn.classList.add(totalRem > 0 ? 'pro' : 'empty');
+      } else if (ACCOUNT.plan === 'plus') {
+        qBtn.textContent = planRem > 0
+          ? `Plus 剩 ${planRem} 次`
+          : (totalRem > 0 ? `Plus · 加油 ${totalRem} 次` : 'Plus 额度已用完');
+        qBtn.classList.add(totalRem > 0 ? 'plus' : 'empty');
       } else {
-        const rem = Number(ACCOUNT.total_remaining || 0);
-        qBtn.textContent = `剩 ${rem} 次`;
-        if (rem <= 0) qBtn.classList.add('empty');
+        qBtn.textContent = `剩 ${totalRem} 次`;
+        if (totalRem <= 0) qBtn.classList.add('empty');
       }
     }
     if (meta) {
@@ -5082,8 +5264,8 @@ function requireAccess(reasonTitle, onUnlocked) {
 
 function triggerFilePick() {
   if (SESSION_TOKEN) {
-    if (ACCOUNT && !ACCOUNT.is_pro && Number(ACCOUNT.total_remaining || 0) <= 0) {
-      openQuotaModal('批改额度已用完，输入兑换码充值后即可继续上传');
+    if (ACCOUNT && Number(ACCOUNT.total_remaining || 0) <= 0) {
+      openQuotaModal('批改额度已用完，输入月卡或加油包兑换码后即可继续上传');
       return;
     }
     document.getElementById('file-input').click();
@@ -5181,15 +5363,32 @@ async function syncCloudHistory() {
 function renderQuotaModalContent() {
   if (!ACCOUNT) return;
   const sub = document.getElementById('quota-account-sub');
+  const displayName = ACCOUNT.display_name || ACCOUNT.login_id;
+  const isMember = Boolean(ACCOUNT.is_member || ACCOUNT.plan === 'plus' || ACCOUNT.plan === 'pro');
+  const planExpRaw = ACCOUNT.plan_expires_at || ACCOUNT.pro_expires_at || 0;
   if (sub) {
-    sub.textContent = ACCOUNT.is_pro
-      ? `账号：${ACCOUNT.display_name || ACCOUNT.login_id} · Pro 会员有效期至 ${formatProExpiry(ACCOUNT.pro_expires_at)}`
-      : `账号：${ACCOUNT.display_name || ACCOUNT.login_id} · 当前可用共 ${ACCOUNT.total_remaining || 0} 次`;
+    if (isMember) {
+      sub.innerHTML = `${escHtml(displayName)} · ${escHtml(ACCOUNT.plan_label || (ACCOUNT.plan === 'pro' ? '高阶月卡 Pro' : '家庭月卡 Plus'))} <span style="white-space:nowrap">（至 ${escHtml(formatProExpiry(planExpRaw))}）</span>`;
+    } else {
+      sub.textContent = `账号：${displayName} · 当前可用共 ${ACCOUNT.total_remaining || 0} 次`;
+    }
   }
   const fEl = document.getElementById('q-free-rem');
+  const planEl = document.getElementById('q-plan-rem');
+  const planExpEl = document.getElementById('q-plan-exp');
   const pEl = document.getElementById('q-paid-rem');
   if (fEl) fEl.textContent = `${ACCOUNT.free_quota_remaining || 0} 次`;
-  if (pEl) pEl.textContent = ACCOUNT.is_pro ? 'Pro 不限次' : `${ACCOUNT.paid_credits || 0} 次`;
+  if (planEl) {
+    planEl.textContent = isMember
+      ? `${ACCOUNT.plan_quota_remaining || 0}/${ACCOUNT.plan_quota_total || 0} 次`
+      : '未开通';
+  }
+  if (planExpEl) {
+    planExpEl.textContent = isMember && planExpRaw
+      ? `至 ${formatProExpiry(planExpRaw).slice(5)}`
+      : '';
+  }
+  if (pEl) pEl.textContent = `${ACCOUNT.paid_credits || 0} 次`;
   const gEl = document.getElementById('quota-guide-box');
   if (gEl && ACCOUNT.contact_guide_text) gEl.textContent = ACCOUNT.contact_guide_text;
 
@@ -5202,7 +5401,9 @@ function renderQuotaModalContent() {
       list.innerHTML = rows.map(r => {
         const d = Number(r.delta || 0);
         const cls = d > 0 ? 'plus' : (d < 0 ? 'minus' : '');
-        const txt = d > 0 ? `+${d} 次` : (d < 0 ? `${d} 次` : (r.bucket === 'pro' ? '会员' : '0 次'));
+        const txt = d > 0
+          ? `+${d} 次`
+          : (d < 0 ? `${d} 次` : ((r.bucket === 'plan' || r.bucket === 'pro') ? '月卡变更' : '0 次'));
         return `<div class="ledger-row"><span class="ledger-note">${escHtml(r.note || r.reason)}</span><span class="ledger-delta ${cls}">${txt}</span></div>`;
       }).join('');
     }
@@ -5269,6 +5470,12 @@ async function handleChangePasswordSubmit(e) {
   }
 }
 
+function syncModalScrollLock() {
+  const anyOpen = Boolean(document.querySelector('.auth-gate:not(.hidden)'));
+  document.documentElement.classList.toggle('modal-open', anyOpen);
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
 function openQuotaModal(hintErr = '') {
   if (!SESSION_TOKEN) {
     showAuthGate('', { title: '登录后查看额度与兑换' });
@@ -5279,12 +5486,14 @@ function openQuotaModal(hintErr = '') {
   document.getElementById('redeem-error').textContent = '';
   toggleChangePwdDrawer(false);
   document.getElementById('quota-modal').classList.remove('hidden');
+  syncModalScrollLock();
   renderQuotaModalContent();
   refreshAccountStatus();
 }
 
 function closeQuotaModal() {
   document.getElementById('quota-modal').classList.add('hidden');
+  syncModalScrollLock();
   const banner = document.getElementById('quota-alert-banner');
   if (banner) banner.textContent = '';
   document.getElementById('redeem-error').textContent = '';
@@ -6526,7 +6735,7 @@ function finishJob(job, result, error) {
     if (current) openCase(result.id);
     if (current || !job.batch) {
       if (!SESSION_TOKEN) {
-        showToast('免费试批完成！注册账号即可云端保存并再领 2 次批改');
+        showToast('试批完成，注册即可云端保存并再领 2 次');
       } else {
         showToast(saved ? '批改完成，已存入「我的记录」' : '批改完成，浏览器存储空间不足');
       }
@@ -6879,7 +7088,7 @@ async function startMultiGrading() {
       });
       return;
     }
-  } else if (ACCOUNT && !ACCOUNT.is_pro && needCredits > Number(ACCOUNT.total_remaining || 0)) {
+  } else if (ACCOUNT && needCredits > Number(ACCOUNT.total_remaining || 0)) {
     openQuotaModal(`当前剩余 ${ACCOUNT.total_remaining || 0} 次额度，本次需要 ${needCredits} 次`);
     return;
   }

@@ -13,8 +13,8 @@
     --border: rgba(31, 27, 22, 0.09);
     --border-strong: rgba(31, 27, 22, 0.18);
     --ink-primary: #1F1B16;
-    --ink-secondary: #5E554A;
-    --ink-muted: #7B7266;
+    --ink-secondary: #524A40;
+    --ink-muted: #595046;
     --brand-fill: #1F1B16;
     --brand-fill-hover: #332D26;
     --brand-text: #1F1B16;
@@ -311,14 +311,37 @@
   .field-group { display: flex; flex-direction: column; gap: 6px; }
   .field-label { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
   .field-input {
-    height: 36px;
+    height: 38px;
     padding: 0 12px;
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     background: var(--surface-pure);
     color: var(--ink-primary);
     font-size: 13px;
+    line-height: 36px;
+    box-sizing: border-box;
+    vertical-align: middle;
   }
+  select.field-input {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23595046' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 12px;
+    cursor: pointer;
+  }
+  .modal-close-text {
+    background: none;
+    border: none;
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .modal-close-text:hover { color: var(--ink-primary); background: rgba(31, 27, 22, 0.05); }
   .table-wrap {
     overflow-x: auto;
     background: var(--surface-pure);
@@ -351,8 +374,10 @@
     font-size: 12px;
     font-weight: 500;
   }
-  .status-pill.ok { background: rgba(22, 121, 75, 0.1); color: #16794B; }
-  .status-pill.pro { background: rgba(200, 50, 38, 0.1); color: #C83226; }
+  .status-pill.ok { background: rgba(22, 121, 75, 0.1); color: #146C43; }
+  .status-pill.free { background: rgba(31, 27, 22, 0.07); color: #524A40; }
+  .status-pill.plus { background: rgba(180, 114, 14, 0.12); color: #854D0E; }
+  .status-pill.pro { background: rgba(22, 121, 75, 0.12); color: #146C43; }
   .status-pill.off { background: rgba(31, 27, 22, 0.08); color: var(--ink-muted); }
   .row-actions { display: flex; gap: 6px; align-items: center; }
   .row-btn {
@@ -482,7 +507,7 @@
     <div class="stats-row" style="margin-top:16px;margin-bottom:20px">
       <div class="stat-card"><div class="stat-label">总注册用户</div><div class="stat-value" id="u-stat-total">0</div></div>
       <div class="stat-card"><div class="stat-label">今日新增</div><div class="stat-value good" id="u-stat-today">0</div></div>
-      <div class="stat-card"><div class="stat-label">Pro 会员</div><div class="stat-value accent" id="u-stat-pro">0</div></div>
+      <div class="stat-card"><div class="stat-label">有效月卡会员</div><div class="stat-value good" id="u-stat-pro">0</div></div>
       <div class="stat-card"><div class="stat-label">累计消耗次数</div><div class="stat-value" id="u-stat-consumed">0</div></div>
       <div class="stat-card"><div class="stat-label">今日验证码邮件</div><div class="stat-value" id="u-stat-today-emails">0 / 190</div></div>
       <div class="stat-card"><div class="stat-label">今日免费批改</div><div class="stat-value" id="u-stat-today-free-grades">0 / 150</div></div>
@@ -505,7 +530,7 @@
         <label class="field-label" for="set-contact-guide">充值弹窗联系引导文案</label>
         <input id="set-contact-guide" class="field-input" type="text" maxlength="300" style="width:100%" />
       </div>
-      <button type="button" class="btn-primary" style="height:36px" onclick="saveAdminSettings()">保存设置</button>
+      <button type="button" class="btn-primary" style="height:38px" onclick="saveAdminSettings()">保存设置</button>
     </div>
 
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
@@ -519,9 +544,10 @@
           <tr>
             <th>账号</th>
             <th>昵称</th>
-            <th>状态 / 身份</th>
+            <th>状态 / 月卡</th>
             <th>免费剩余</th>
-            <th>充值剩余</th>
+            <th>包月剩余</th>
+            <th>永久加油包</th>
             <th>已批份数</th>
             <th>注册 IP</th>
             <th>注册时间</th>
@@ -545,14 +571,17 @@
       </div>
       <div class="field-group">
         <label class="field-label" for="gen-type">奖励类型</label>
-        <select id="gen-type" class="field-input" style="width:120px">
-          <option value="credits">加批改次数</option>
-          <option value="pro_days">Pro 会员天数</option>
+        <select id="gen-type" class="field-input" style="width:228px" onchange="onGenTypeChange()">
+          <option value="plus_month">家庭月卡 Plus（30 天 / 60 次）</option>
+          <option value="plus_quarter">家庭季卡 Plus（90 天 / 180 次）</option>
+          <option value="pro_month">高阶月卡 Pro（30 天 / 300 次）</option>
+          <option value="pro_quarter">高阶季卡 Pro（90 天 / 900 次）</option>
+          <option value="credits">永久加油次卡</option>
         </select>
       </div>
       <div class="field-group">
-        <label class="field-label" for="gen-val">面值（次 / 天）</label>
-        <input id="gen-val" class="field-input" type="number" min="1" max="10000" value="10" style="width:100px" />
+        <label class="field-label" id="gen-val-label" for="gen-val">月数</label>
+        <input id="gen-val" class="field-input" type="number" min="1" max="10000" value="1" style="width:100px" />
       </div>
       <div class="field-group">
         <label class="field-label" for="gen-max">单码可用人数</label>
@@ -560,9 +589,9 @@
       </div>
       <div class="field-group" style="flex:1;min-width:160px">
         <label class="field-label" for="gen-note">批次备注</label>
-        <input id="gen-note" class="field-input" type="text" placeholder="如：9.9元10次体验包" style="width:100%" />
+        <input id="gen-note" class="field-input" type="text" placeholder="如：19.9 元家庭月卡 Plus" style="width:100%" />
       </div>
-      <button type="button" class="btn-primary" style="height:36px" onclick="generateRedeemCodes()">批量生成</button>
+      <button type="button" class="btn-primary" style="height:38px" onclick="generateRedeemCodes()">批量生成</button>
     </div>
 
     <div id="generated-codes-box" class="generated-box" style="display:none">
@@ -601,7 +630,7 @@
         <div style="font-weight:600;font-size:16px" id="um-title">管理用户</div>
         <div style="font-size:12px;color:var(--ink-muted)" id="um-sub"></div>
       </div>
-      <button class="btn-secondary" onclick="closeUserModal()">关闭</button>
+      <button type="button" class="modal-close-text" onclick="closeUserModal()">关闭</button>
     </div>
     <div class="user-modal-body" id="um-body"></div>
   </div>
@@ -931,7 +960,11 @@ async function loadAdminUsers() {
   const st = d.stats || {};
   document.getElementById('u-stat-total').textContent = st.total_users ?? 0;
   document.getElementById('u-stat-today').textContent = st.today_users ?? 0;
-  document.getElementById('u-stat-pro').textContent = st.pro_users ?? 0;
+  const uProEl = document.getElementById('u-stat-pro');
+  if (uProEl) {
+    uProEl.textContent = st.member_users ?? st.pro_users ?? 0;
+    uProEl.title = `Plus ${st.plus_users ?? 0} · Pro ${st.pro_users ?? 0}`;
+  }
   document.getElementById('u-stat-consumed').textContent = st.total_consumed ?? 0;
   const emailCap = d.settings ? (d.settings.daily_email_cap ?? 190) : 190;
   const freeCap = d.settings ? (d.settings.daily_free_grade_cap ?? 150) : 150;
@@ -956,27 +989,36 @@ async function loadAdminUsers() {
   ADMIN_USERS = d.users || [];
   const tbody = document.getElementById('users-tbody');
   if (!ADMIN_USERS.length) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--ink-muted);padding:32px">暂无注册用户</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--ink-muted);padding:32px">暂无注册用户</td></tr>`;
     return;
   }
   tbody.innerHTML = ADMIN_USERS.map(u => {
     const badges = [];
     if (u.status === 'disabled') badges.push('<span class="status-pill off">已禁用</span>');
-    else if (u.is_pro) badges.push('<span class="status-pill pro">Pro 会员</span>');
-    else badges.push('<span class="status-pill ok">正常</span>');
+    else if (u.plan === 'pro' || u.is_pro) badges.push('<span class="status-pill pro">Pro 月卡</span>');
+    else if (u.plan === 'plus' || u.is_plus) badges.push('<span class="status-pill plus">Plus 月卡</span>');
+    else badges.push('<span class="status-pill free">免费</span>');
+    const isMem = Boolean(u.is_member || u.plan === 'plus' || u.plan === 'pro');
+    const expStr = isMem && (u.plan_expires_at || u.pro_expires_at)
+      ? `<div style="font-size:11px;color:var(--ink-muted)">至 ${fmtTime(u.plan_expires_at || u.pro_expires_at).slice(0, 10)}</div>`
+      : '';
+    const planCell = isMem
+      ? `${u.plan_quota_remaining ?? 0}/${u.plan_quota_total ?? 0}${expStr}`
+      : '<span style="color:var(--ink-muted)">-</span>';
     return `
       <tr>
         <td class="mono">${esc(u.login_id)}</td>
         <td>${esc(u.display_name || '-')}</td>
         <td>${badges.join(' ')}</td>
-        <td>${u.free_quota_remaining}/${u.free_quota_total}</td>
-        <td>${u.paid_credits}</td>
-        <td>${u.paper_count}</td>
+        <td class="mono" style="font-variant-numeric:tabular-nums">${u.free_quota_remaining}/${u.free_quota_total}</td>
+        <td style="font-variant-numeric:tabular-nums">${planCell}</td>
+        <td style="font-variant-numeric:tabular-nums">${u.paid_credits}</td>
+        <td style="font-variant-numeric:tabular-nums">${u.paper_count}</td>
         <td class="mono">${esc(u.register_ip || '-')}</td>
         <td class="mono">${fmtTime(u.created_at)}</td>
         <td>
           <div class="row-actions">
-            <button type="button" class="row-btn" onclick="openAdjustUserModal('${esc(u.user_id)}')">调额/会员</button>
+            <button type="button" class="row-btn" onclick="openAdjustUserModal('${esc(u.user_id)}')">调额/月卡</button>
             <button type="button" class="row-btn" onclick="openUserLedgerModal('${esc(u.user_id)}')">流水</button>
             <button type="button" class="row-btn" onclick="openResetPwdModal('${esc(u.user_id)}')">改密</button>
             <button type="button" class="row-btn" onclick="toggleUserStatus('${esc(u.user_id)}', '${u.status === 'disabled' ? 'active' : 'disabled'}')">${u.status === 'disabled' ? '启用' : '禁用'}</button>
@@ -1009,23 +1051,55 @@ function closeUserModal() {
   document.getElementById('user-modal').classList.remove('open');
 }
 
+function onAdjPlanChange() {
+  const gp = document.getElementById('adj-grant-plan')?.value || '';
+  const box = document.getElementById('adj-plan-fields');
+  const daysEl = document.getElementById('adj-plan-days');
+  const quotaEl = document.getElementById('adj-plan-quota');
+  if (!box) return;
+  const show = gp === 'plus' || gp === 'pro';
+  box.style.display = show ? 'grid' : 'none';
+  if (show && daysEl && quotaEl) {
+    daysEl.value = 30;
+    quotaEl.value = gp === 'pro' ? 300 : 60;
+  }
+}
+
 function openAdjustUserModal(userId) {
   const u = ADMIN_USERS.find(x => x.user_id === userId);
   if (!u) return;
-  document.getElementById('um-title').textContent = `调整额度与会员`;
-  document.getElementById('um-sub').textContent = `${u.login_id}（当前免费剩 ${u.free_quota_remaining} 次 · 充值剩 ${u.paid_credits} 次）`;
+  const planText = (u.is_member || u.plan === 'plus' || u.plan === 'pro')
+    ? `包月剩 ${u.plan_quota_remaining ?? 0}/${u.plan_quota_total ?? 0} 次`
+    : '未开通月卡';
+  document.getElementById('um-title').textContent = '调整额度与月卡';
+  document.getElementById('um-sub').textContent = `${u.login_id}（免费剩 ${u.free_quota_remaining} 次 · ${planText} · 加油包 ${u.paid_credits} 次）`;
   document.getElementById('um-body').innerHTML = `
     <div class="field-group">
-      <label class="field-label">增减充值次数（正数增加，负数扣减）</label>
-      <input id="adj-credits" class="field-input" type="number" value="10" />
+      <label class="field-label" for="adj-grant-plan">月卡档位操作</label>
+      <select id="adj-grant-plan" class="field-input" onchange="onAdjPlanChange()">
+        <option value="">不调整月卡</option>
+        <option value="plus">开通 / 续费 家庭月卡 Plus</option>
+        <option value="pro">开通 / 续费 高阶月卡 Pro</option>
+        <option value="cancel">取消当前月卡</option>
+      </select>
+    </div>
+    <div id="adj-plan-fields" style="display:none;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field-group">
+        <label class="field-label" for="adj-plan-days">月卡天数</label>
+        <input id="adj-plan-days" class="field-input" type="number" min="1" max="3650" value="30" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="adj-plan-quota">周期批改次数</label>
+        <input id="adj-plan-quota" class="field-input" type="number" min="1" max="50000" value="60" />
+      </div>
     </div>
     <div class="field-group">
-      <label class="field-label">开通 / 延长 Pro 天数（填 -1 可取消 Pro）</label>
-      <input id="adj-pro-days" class="field-input" type="number" value="0" />
+      <label class="field-label" for="adj-credits">增减永久加油包次数（正增负减）</label>
+      <input id="adj-credits" class="field-input" type="number" value="0" />
     </div>
     <div class="field-group">
-      <label class="field-label">备注</label>
-      <input id="adj-note" class="field-input" type="text" placeholder="如：微信收款 9.9 元手动补发" />
+      <label class="field-label" for="adj-note">备注</label>
+      <input id="adj-note" class="field-input" type="text" placeholder="如：微信收款 19.9 元开通家庭月卡" />
     </div>
     <button type="button" class="btn-primary" style="height:38px" onclick="submitUserAdjust('${esc(userId)}')">确认应用</button>
   `;
@@ -1033,13 +1107,21 @@ function openAdjustUserModal(userId) {
 }
 
 async function submitUserAdjust(userId) {
+  const grant_plan = document.getElementById('adj-grant-plan')?.value || '';
+  const plan_days = Number(document.getElementById('adj-plan-days')?.value || 0);
+  const plan_quota = Number(document.getElementById('adj-plan-quota')?.value || 0);
   const add_credits = Number(document.getElementById('adj-credits').value || 0);
-  const add_pro_days = Number(document.getElementById('adj-pro-days').value || 0);
   const note = document.getElementById('adj-note').value.trim();
   const r = await fetch(apiUrl(`api/v1/web/admin/users/${encodeURIComponent(userId)}/adjust`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Code': ADMIN_CODE },
-    body: JSON.stringify({ add_credits, add_pro_days, note }),
+    body: JSON.stringify({
+      add_credits,
+      grant_plan: grant_plan || null,
+      plan_days,
+      plan_quota,
+      note,
+    }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { alert(d.detail || '操作失败'); return; }
@@ -1105,6 +1187,45 @@ async function openUserLedgerModal(userId) {
   document.getElementById('user-modal').classList.add('open');
 }
 
+function formatRewardLabel(type, val) {
+  const v = Math.max(1, Number(val || 1));
+  if (type === 'plus_month') return `Plus ${30 * v} 天 / ${60 * v} 次`;
+  if (type === 'plus_quarter') return `Plus ${90 * v} 天 / ${180 * v} 次`;
+  if (type === 'pro_month') return `Pro ${30 * v} 天 / ${300 * v} 次`;
+  if (type === 'pro_quarter') return `Pro ${90 * v} 天 / ${900 * v} 次`;
+  if (type === 'pro_days') return `Pro ${v} 天 / ${Math.max(10, v * 10)} 次`;
+  return `加油包 +${v} 次`;
+}
+
+function onGenTypeChange() {
+  const type = document.getElementById('gen-type')?.value || 'plus_month';
+  const lbl = document.getElementById('gen-val-label');
+  const valEl = document.getElementById('gen-val');
+  const noteEl = document.getElementById('gen-note');
+  if (!lbl || !valEl) return;
+  if (type === 'plus_month') {
+    lbl.textContent = '月数';
+    valEl.value = 1;
+    if (noteEl) noteEl.placeholder = '如：19.9 元家庭月卡 Plus';
+  } else if (type === 'plus_quarter') {
+    lbl.textContent = '季数';
+    valEl.value = 1;
+    if (noteEl) noteEl.placeholder = '如：49.9 元家庭季卡 Plus';
+  } else if (type === 'pro_month') {
+    lbl.textContent = '月数';
+    valEl.value = 1;
+    if (noteEl) noteEl.placeholder = '如：69 元高阶月卡 Pro';
+  } else if (type === 'pro_quarter') {
+    lbl.textContent = '季数';
+    valEl.value = 1;
+    if (noteEl) noteEl.placeholder = '如：179 元高阶季卡 Pro';
+  } else {
+    lbl.textContent = '次数';
+    valEl.value = 20;
+    if (noteEl) noteEl.placeholder = '如：9.9 元 20 次永久加油包';
+  }
+}
+
 async function loadRedeemCodes() {
   const r = await fetch(apiUrl('api/v1/web/admin/redeem-codes'), {
     cache: 'no-store',
@@ -1119,7 +1240,7 @@ async function loadRedeemCodes() {
     return;
   }
   tbody.innerHTML = codes.map(c => {
-    const reward = c.reward_type === 'pro_days' ? `Pro ${c.reward_value} 天` : `+${c.reward_value} 次`;
+    const reward = formatRewardLabel(c.reward_type, c.reward_value);
     const exhausted = c.used_count >= c.max_uses;
     const stHtml = c.disabled
       ? '<span class="status-pill off">已停用</span>'
