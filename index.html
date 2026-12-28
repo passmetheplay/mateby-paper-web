@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>码特精批 · 作业红笔批改工作台</title>
+<link rel="dns-prefetch" href="https://api.englishserver.cloud" />
+<link rel="preconnect" href="https://api.englishserver.cloud" crossorigin />
+<link rel="preload" as="image" href="https://api.englishserver.cloud/mateby-paper/assets/p7_graded.jpg" fetchpriority="high" />
+<link rel="preload" as="image" href="https://api.englishserver.cloud/mateby-paper/assets/p7_orig.jpg" fetchpriority="high" />
 <style>
   :root {
     /* Warm Paper-and-Ink Neutral Ramp (unslop Warm tokens) */
@@ -3757,9 +3761,9 @@
 
         <div class="physical-sheet" id="hero-sheet-wrap">
           <div class="compare-stage" id="hero-compare-stage" style="--split: 44%">
-            <img class="compare-base" data-asset="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果" draggable="false" />
+            <img class="compare-base" data-asset="assets/p7_graded.jpg" alt="高一期末语法填空红笔批改效果" draggable="false" fetchpriority="high" decoding="async" />
             <div class="compare-overlay">
-              <img class="compare-orig" data-asset="assets/p7_orig.jpg" alt="高一期末语法填空学生原卷" draggable="false" />
+              <img class="compare-orig" data-asset="assets/p7_orig.jpg" alt="高一期末语法填空学生原卷" draggable="false" fetchpriority="high" decoding="async" />
             </div>
             <div class="compare-divider" aria-hidden="true">
               <div class="compare-knob">
@@ -4079,7 +4083,7 @@
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
-<script src="config.js"></script>
+<script>window.MATEBY_PAPER_CONFIG={apiOrigin:"https://api.englishserver.cloud/mateby-paper"};</script>
 <script>
 const API_ORIGIN = String((window.MATEBY_PAPER_CONFIG && window.MATEBY_PAPER_CONFIG.apiOrigin) || '').trim().replace(/\/+$/, '');
 function apiUrl(path) {
@@ -4645,7 +4649,7 @@ function renderQuickSamples() {
     const sc = calcScore(c);
     return `
       <button class="sample-card" onclick="openCase('${escHtml(c.id)}')">
-        <img class="sample-thumb" src="${escHtml(mediaUrl(c.graded))}" alt="${escHtml(c.title)}" />
+        <img class="sample-thumb" src="${escHtml(mediaUrl(c.thumb || c.graded))}" loading="lazy" decoding="async" alt="${escHtml(c.title)}" />
         <div class="sample-info">
           <div class="sample-top">
             <span class="sample-name">${escHtml(c.title)}</span>
