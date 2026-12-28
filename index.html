@@ -2488,6 +2488,8 @@
   .auth-card {
     width: 100%;
     max-width: 380px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
     background: var(--surface-pure);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -2571,7 +2573,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms var(--ease), transform 180ms var(--ease);
-    z-index: 120;
+    z-index: 260;
     max-width: calc(100vw - 32px);
     text-align: center;
   }
@@ -3747,6 +3749,40 @@
   .ledger-delta.plus { color: var(--success); }
   .ledger-delta.minus { color: var(--vermilion); }
   .auth-card.wide { max-width: 440px; }
+  .auth-tabs.hidden, .auth-dismiss-btn.hidden { display: none; }
+  .nav-meta.clickable { cursor: pointer; }
+  .nav-meta.clickable:hover { color: var(--ink-primary); }
+  .quota-alert-banner {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--vermilion-soft);
+    color: var(--vermilion);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .quota-alert-banner:empty { display: none; }
+  .account-pwd-section {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .account-pwd-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    cursor: pointer;
+  }
+  .account-pwd-toggle:hover { color: var(--ink-primary); }
+  .account-pwd-form { margin-top: 12px; }
+  .account-pwd-form.hidden { display: none; }
   .auth-pane { display: none; }
   .auth-pane.active { display: block; }
   .auth-head-row {
@@ -3795,7 +3831,7 @@
 
     <div class="nav-right">
       <button type="button" class="quota-badge" id="nav-quota-btn" onclick="openQuotaModal()" style="display:none">剩 3 次</button>
-      <span class="nav-meta" id="nav-auth-meta">示例免费看</span>
+      <span class="nav-meta" id="nav-auth-meta" onclick="if (SESSION_TOKEN) openQuotaModal()">示例免费看</span>
       <button class="lock-btn" id="nav-auth-btn" onclick="handleAuthBtnClick()">登录 / 注册</button>
     </div>
   </div>
@@ -3811,7 +3847,7 @@
         <h1 class="hero-title">
           拍一张学生作业，<br />还原真人老师<span class="redpen-mark">红笔精批<svg viewBox="0 0 160 12" fill="none" aria-hidden="true"><path d="M2 8.5C42 4.5 118 3.2 158 6.8" stroke="#C83226" stroke-width="2.4" stroke-linecap="round"/></svg></span>
         </h1>
-        <p class="hero-sub">支持英语试卷、英语作文、数学及物理手写作业，智能校验科目并还原红笔精批</p>
+        <p class="hero-sub">支持英语试卷、作文、数学及物理手写作业，智能识别并还原红笔精批</p>
 
         <div class="upload-wrap">
           <div class="pref-group" aria-label="科目与学段选择">
@@ -4242,9 +4278,9 @@
       <button type="button" class="auth-close-btn" onclick="dismissAuthGate()">关闭</button>
     </div>
     <h1 class="auth-title" id="auth-title">登录账号</h1>
-    <p class="auth-sub" id="auth-sub">新用户注册即赠 3 次免费批改，记录与错题云端同步</p>
+    <p class="auth-sub" id="auth-sub">新用户注册即赠 3 次批改，记录云端同步</p>
 
-    <div class="auth-tabs" role="tablist">
+    <div class="auth-tabs" id="auth-tabs" role="tablist">
       <button type="button" class="auth-tab active" id="auth-tab-login" onclick="switchAuthTab('login')">登录</button>
       <button type="button" class="auth-tab" id="auth-tab-register" onclick="switchAuthTab('register')">注册领免费额度</button>
     </div>
@@ -4284,7 +4320,7 @@
       <form class="auth-form" onsubmit="handleResetSubmit(event)">
         <input id="reset-email-input" class="auth-input" type="email" autocomplete="email" placeholder="输入注册邮箱" required />
         <div class="captcha-row">
-          <input id="reset-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="输入右侧图形码" />
+          <input id="reset-captcha-input" class="auth-input" type="text" autocomplete="off" maxlength="6" placeholder="先填图形码再点获取" />
           <button type="button" class="captcha-img-btn" onclick="refreshCaptcha()" title="点击刷新验证码">
             <img id="reset-captcha-img" src="" alt="图形验证码" />
           </button>
@@ -4300,7 +4336,7 @@
       </form>
     </div>
 
-    <button type="button" class="btn-secondary" style="width:100%;margin-top:12px" onclick="dismissAuthGate()">先逛示例，稍后再登</button>
+    <button type="button" class="btn-secondary auth-dismiss-btn" id="auth-dismiss-btn" style="width:100%;margin-top:12px" onclick="dismissAuthGate()">先逛示例，稍后再登</button>
     <div class="auth-hint">无需手机号与短信，示范样卷可免登录浏览</div>
   </div>
 </div>
@@ -4313,6 +4349,7 @@
       <button type="button" class="auth-close-btn" onclick="closeQuotaModal()">关闭</button>
     </div>
     <p class="auth-sub" id="quota-account-sub"></p>
+    <div class="quota-alert-banner" id="quota-alert-banner"></div>
 
     <div class="quota-summary-grid">
       <div class="quota-stat">
@@ -4336,6 +4373,20 @@
     <div class="ledger-wrap">
       <div class="ledger-title">最近额度流水</div>
       <div class="ledger-list" id="quota-ledger-list"></div>
+    </div>
+
+    <div class="account-pwd-section">
+      <button type="button" class="account-pwd-toggle" id="toggle-change-pwd-btn" onclick="toggleChangePwdDrawer()">
+        <span>修改登录密码</span>
+        <span id="toggle-change-pwd-label" style="font-size:12px;color:var(--ink-muted)">展开</span>
+      </button>
+      <form class="auth-form account-pwd-form hidden" id="change-pwd-form" onsubmit="handleChangePasswordSubmit(event)">
+        <input id="chg-cur-pwd" class="auth-input" type="password" autocomplete="current-password" placeholder="当前密码" required />
+        <input id="chg-new-pwd" class="auth-input" type="password" autocomplete="new-password" placeholder="新密码（至少 6 位）" minlength="6" required />
+        <input id="chg-new-pwd2" class="auth-input" type="password" autocomplete="new-password" placeholder="再次输入新密码" minlength="6" required />
+        <div class="auth-error" id="chg-pwd-error"></div>
+        <button class="btn-secondary" type="submit" id="chg-pwd-submit-btn" style="width:100%">保存新密码</button>
+      </form>
     </div>
   </div>
 </div>
@@ -4676,6 +4727,12 @@ function formatProExpiry(ts) {
   return `${y}-${m}-${day}`;
 }
 
+function defaultFreeQuotaSub() {
+  return DEFAULT_FREE_QUOTA > 0
+    ? `新用户注册即赠 ${DEFAULT_FREE_QUOTA} 次批改，记录云端同步`
+    : '登录后云端同步批改记录与错题本';
+}
+
 function syncAuthUI() {
   const meta = document.getElementById('nav-auth-meta');
   const btn = document.getElementById('nav-auth-btn');
@@ -4693,11 +4750,19 @@ function syncAuthUI() {
         if (rem <= 0) qBtn.classList.add('empty');
       }
     }
-    if (meta) meta.textContent = ACCOUNT.display_name || ACCOUNT.login_id || '已登录';
+    if (meta) {
+      meta.textContent = ACCOUNT.display_name || ACCOUNT.login_id || '已登录';
+      meta.classList.add('clickable');
+      meta.title = '查看额度与账号设置';
+    }
     if (btn) btn.textContent = '退出';
   } else {
     if (qBtn) qBtn.style.display = 'none';
-    if (meta) meta.textContent = '示例免费看';
+    if (meta) {
+      meta.textContent = '示例免费看';
+      meta.classList.remove('clickable');
+      meta.removeAttribute('title');
+    }
     if (btn) btn.textContent = '登录 / 注册';
   }
 }
@@ -4708,7 +4773,7 @@ function handleAuthBtnClick() {
   } else {
     showAuthGate('', {
       title: '登录或注册账号',
-      sub: '新用户注册即赠 3 次免费批改，记录与错题云端同步',
+      sub: defaultFreeQuotaSub(),
     });
   }
 }
@@ -4743,6 +4808,9 @@ async function fetchAuthConfig() {
     EMAIL_VERIFICATION_ENABLED = Boolean(data.email_verification_enabled);
     if (Number.isFinite(Number(data.default_free_quota))) {
       DEFAULT_FREE_QUOTA = Number(data.default_free_quota);
+      const isResetOpen = document.getElementById('auth-pane-reset')?.classList.contains('active');
+      const subEl = document.getElementById('auth-sub');
+      if (subEl && !isResetOpen) subEl.textContent = defaultFreeQuotaSub();
     }
     syncAuthModalMode();
   } catch (_) {}
@@ -4833,6 +4901,8 @@ function switchAuthTab(tab) {
   const isLogin = !isReg && !isReset;
   document.getElementById('auth-tab-login').classList.toggle('active', isLogin);
   document.getElementById('auth-tab-register').classList.toggle('active', isReg);
+  document.getElementById('auth-tabs')?.classList.toggle('hidden', isReset);
+  document.getElementById('auth-dismiss-btn')?.classList.toggle('hidden', isReset);
   document.getElementById('auth-pane-login').classList.toggle('active', isLogin);
   document.getElementById('auth-pane-register').classList.toggle('active', isReg);
   document.getElementById('auth-pane-reset')?.classList.toggle('active', isReset);
@@ -4841,8 +4911,14 @@ function switchAuthTab(tab) {
   const resetErr = document.getElementById('reset-error');
   if (resetErr) resetErr.textContent = '';
   const titleEl = document.getElementById('auth-title');
-  if (titleEl && isReset) titleEl.textContent = '通过邮箱重置密码';
-  else if (titleEl && titleEl.textContent === '通过邮箱重置密码') titleEl.textContent = '登录或注册账号';
+  const subEl = document.getElementById('auth-sub');
+  if (isReset) {
+    if (titleEl) titleEl.textContent = '通过邮箱重置密码';
+    if (subEl) subEl.textContent = '向注册邮箱发送 6 位验证码即可重设密码';
+  } else {
+    if (titleEl && titleEl.textContent === '通过邮箱重置密码') titleEl.textContent = '登录或注册账号';
+    if (subEl) subEl.textContent = defaultFreeQuotaSub();
+  }
   if (isReg) {
     refreshCaptcha();
     setTimeout(() => document.getElementById('reg-id-input').focus(), 40);
@@ -4874,7 +4950,7 @@ function showAuthGate(errMsg, opts = {}) {
   const titleEl = document.getElementById('auth-title');
   const subEl = document.getElementById('auth-sub');
   if (titleEl) titleEl.textContent = opts.title || '登录或注册账号';
-  if (subEl) subEl.textContent = opts.sub || '新用户注册即赠 3 次免费批改，记录与错题云端同步';
+  if (subEl) subEl.textContent = opts.sub || defaultFreeQuotaSub();
   document.getElementById('auth-gate').classList.remove('hidden');
   switchAuthTab(opts.tab === 'register' ? 'register' : 'login');
   if (errMsg) {
@@ -4903,7 +4979,7 @@ function requireAccess(reasonTitle, onUnlocked) {
   pendingAuthAction = typeof onUnlocked === 'function' ? onUnlocked : null;
   showAuthGate('', {
     title: reasonTitle || '登录后开始批改作业',
-    sub: '新用户注册即赠 3 次免费批改，记录与错题云端同步',
+    sub: defaultFreeQuotaSub(),
   });
   return false;
 }
@@ -5032,10 +5108,70 @@ function renderQuotaModalContent() {
       list.innerHTML = rows.map(r => {
         const d = Number(r.delta || 0);
         const cls = d > 0 ? 'plus' : (d < 0 ? 'minus' : '');
-        const txt = d > 0 ? `+${d} 次` : (d < 0 ? `${d} 次` : '会员');
+        const txt = d > 0 ? `+${d} 次` : (d < 0 ? `${d} 次` : (r.bucket === 'pro' ? '会员' : '0 次'));
         return `<div class="ledger-row"><span class="ledger-note">${escHtml(r.note || r.reason)}</span><span class="ledger-delta ${cls}">${txt}</span></div>`;
       }).join('');
     }
+  }
+}
+
+function toggleChangePwdDrawer(forceOpen) {
+  const form = document.getElementById('change-pwd-form');
+  const lbl = document.getElementById('toggle-change-pwd-label');
+  const err = document.getElementById('chg-pwd-error');
+  if (!form) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : form.classList.contains('hidden');
+  form.classList.toggle('hidden', !open);
+  if (lbl) lbl.textContent = open ? '收起' : '展开';
+  if (!open) {
+    if (err) err.textContent = '';
+    ['chg-cur-pwd', 'chg-new-pwd', 'chg-new-pwd2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  } else {
+    setTimeout(() => document.getElementById('chg-cur-pwd')?.focus(), 40);
+  }
+}
+
+async function handleChangePasswordSubmit(e) {
+  e.preventDefault();
+  const curPwd = document.getElementById('chg-cur-pwd')?.value || '';
+  const newPwd = document.getElementById('chg-new-pwd')?.value || '';
+  const newPwd2 = document.getElementById('chg-new-pwd2')?.value || '';
+  const err = document.getElementById('chg-pwd-error');
+  const btn = document.getElementById('chg-pwd-submit-btn');
+  if (err) err.textContent = '';
+  if (newPwd.length < 6) {
+    if (err) err.textContent = '新密码长度须至少 6 位';
+    return;
+  }
+  if (newPwd !== newPwd2) {
+    if (err) err.textContent = '两次输入的新密码不一致';
+    return;
+  }
+  if (newPwd === curPwd) {
+    if (err) err.textContent = '新密码不能与当前密码相同';
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+  try {
+    const resp = await fetch(apiUrl('api/v1/web/account/change-password'), {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ current_password: curPwd, new_password: newPwd }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      if (err) err.textContent = data.detail || '修改密码失败，请检查当前密码';
+      return;
+    }
+    toggleChangePwdDrawer(false);
+    showToast(data.message || '密码已修改');
+  } catch (_) {
+    if (err) err.textContent = '网络连接异常，请稍后重试';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '保存新密码'; }
   }
 }
 
@@ -5044,7 +5180,10 @@ function openQuotaModal(hintErr = '') {
     showAuthGate('', { title: '登录后查看额度与兑换' });
     return;
   }
-  document.getElementById('redeem-error').textContent = hintErr || '';
+  const banner = document.getElementById('quota-alert-banner');
+  if (banner) banner.textContent = hintErr || '';
+  document.getElementById('redeem-error').textContent = '';
+  toggleChangePwdDrawer(false);
   document.getElementById('quota-modal').classList.remove('hidden');
   renderQuotaModalContent();
   refreshAccountStatus();
@@ -5052,7 +5191,10 @@ function openQuotaModal(hintErr = '') {
 
 function closeQuotaModal() {
   document.getElementById('quota-modal').classList.add('hidden');
+  const banner = document.getElementById('quota-alert-banner');
+  if (banner) banner.textContent = '';
   document.getElementById('redeem-error').textContent = '';
+  toggleChangePwdDrawer(false);
 }
 
 async function handleRedeemSubmit(e) {
@@ -5077,6 +5219,8 @@ async function handleRedeemSubmit(e) {
       return;
     }
     input.value = '';
+    const banner = document.getElementById('quota-alert-banner');
+    if (banner) banner.textContent = '';
     ACCOUNT = data.account || ACCOUNT;
     RECENT_LEDGER = Array.isArray(data.recent_ledger) ? data.recent_ledger : RECENT_LEDGER;
     syncAuthUI();
