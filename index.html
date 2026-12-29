@@ -3736,12 +3736,12 @@
   .quota-stat-sub:empty { display: none; }
   .plan-tiers-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-top: 16px;
   }
   .plan-tier-card {
-    padding: 16px;
+    padding: 16px 14px;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface-pure);
@@ -3758,10 +3758,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
   .plan-tier-name {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--ink-primary);
     white-space: nowrap;
@@ -3831,8 +3831,10 @@
     min-height: 0;
     overscroll-behavior: contain;
   }
-  @media (max-width: 480px) {
+  @media (max-width: 640px) {
     .plan-tiers-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
     .quota-stat { padding: 10px 8px; }
     .quota-stat-val { font-size: 14px; }
     .dz-desktop-only { display: none; }
@@ -3873,7 +3875,7 @@
   .ledger-delta.plus { color: var(--success); }
   .ledger-delta.minus { color: var(--vermilion); }
   .auth-card.wide {
-    max-width: 540px;
+    max-width: 680px;
     padding: 0;
     overflow: hidden;
     display: flex;
@@ -4500,7 +4502,21 @@
         </div>
       </div>
 
-      <div class="plan-tiers-grid" aria-label="包月方案">
+      <div class="plan-tiers-grid" aria-label="解析包方案">
+        <div class="plan-tier-card">
+          <div class="plan-tier-head">
+            <span class="plan-tier-name">基础加油包</span>
+          </div>
+          <div class="plan-tier-price-row">
+            <span class="plan-tier-price">¥9.9</span>
+            <span class="plan-tier-unit">/ 长期可用</span>
+          </div>
+          <ul class="plan-tier-list">
+            <li>含 20 份作业红笔精批</li>
+            <li>AI 错题变式 30 次/天</li>
+            <li>适合考前查漏补缺与尝鲜</li>
+          </ul>
+        </div>
         <div class="plan-tier-card featured">
           <div class="plan-tier-head">
             <span class="plan-tier-name">家庭月卡 · Plus</span>
@@ -4510,11 +4526,10 @@
             <span class="plan-tier-price">¥19.9</span>
             <span class="plan-tier-unit">/ 30 天</span>
           </div>
-          <div class="plan-tier-alt">季卡 180 次 ¥49.9</div>
           <ul class="plan-tier-list">
-            <li>含 60 次批改（约 2 份/天）</li>
+            <li>含 60 份批改（约 2 份/天）</li>
             <li>AI 错题变式 30 次/天</li>
-            <li>适合单娃日常语数英辅导</li>
+            <li>适合单娃日常英语、数理辅导</li>
           </ul>
         </div>
         <div class="plan-tier-card">
@@ -4525,15 +4540,14 @@
             <span class="plan-tier-price">¥69</span>
             <span class="plan-tier-unit">/ 30 天</span>
           </div>
-          <div class="plan-tier-alt">季卡 900 次 ¥179</div>
           <ul class="plan-tier-list">
-            <li>含 300 次批改（约 10 份/天）</li>
+            <li>含 300 份批改（约 10 份/天）</li>
             <li>AI 错题变式 100 次/天</li>
-            <li>适合二胎、冲刺或老师批改</li>
+            <li>适合二胎、冲刺或老师整理</li>
           </ul>
         </div>
       </div>
-      <div class="plan-addon-note">用完可补 20 次加油包 ¥9.9，未到期续费自动累加</div>
+      <div class="plan-addon-note">未到期续购同档或升级，剩余有效份数自动累加；历史记录与错题本长期保留</div>
 
       <form class="auth-form" onsubmit="handleRedeemSubmit(event)">
         <input id="redeem-code-input" class="auth-input" type="text" autocomplete="off" placeholder="输入兑换码（如 MT-XXXX-XXXX）" required />
@@ -4541,7 +4555,7 @@
         <button class="btn-primary" type="submit" id="redeem-submit-btn" style="width:100%">立即兑换</button>
       </form>
 
-      <div class="guide-note-box" id="quota-guide-box">开通月卡或补充加油包，联系小红书或微信获取兑换码，粘贴即充即用</div>
+      <div class="guide-note-box" id="quota-guide-box">获取兑换码：在小红书搜索「小帮英语的店」选择「码特精批」对应解析包，下单后点击「联系商家」获取兑换码，粘贴到上方即可实时到账。</div>
 
       <div class="ledger-wrap">
         <div class="ledger-title">最近额度流水</div>
